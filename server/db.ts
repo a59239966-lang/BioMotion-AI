@@ -16,8 +16,22 @@ export function initDatabase() {
       weight TEXT,
       sport TEXT,
       goal TEXT,
+      language TEXT DEFAULT 'en',
       createdAt TEXT DEFAULT (datetime('now'))
-    );
+    );`);
+  
+  // Add language column if it doesn't exist (for existing databases)
+  try {
+    const tableInfo = db.prepare("PRAGMA table_info(users)").all() as any[];
+    const hasLanguage = tableInfo.some((col: any) => col.name === 'language');
+    if (!hasLanguage) {
+      db.exec("ALTER TABLE users ADD COLUMN language TEXT DEFAULT 'en'");
+    }
+  } catch (e) {
+    // Column might already exist
+  }
+
+  db.exec(`
 
     CREATE TABLE IF NOT EXISTS injuries (
       id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -57,13 +71,18 @@ export function getUserByEmail(email: string) {
   return db.prepare("SELECT * FROM users WHERE email = ?").get(email);
 }
 
-export function createUser(data: { email: string; name: string; height?: string; weight?: string; sport?: string; goal?: string }) {
+export function createUser(data: { email: string; name: string; height?: string; weight?: string; sport?: string; goal?: string; language?: string }) {
   const stmt = db.prepare(`
-    INSERT INTO users (email, name, height, weight, sport, goal)
-    VALUES (@email, @name, @height, @weight, @sport, @goal)
+    INSERT INTO users (email, name, height, weight, sport, goal, language)
+    VALUES (@email, @name, @height, @weight, @sport, @goal, @language)
   `);
-  const result = stmt.run(data);
+  const result = stmt.run({ ...data, language: data.language || 'en' });
   return result.lastInsertRowid;
+}
+
+export function updateUserLanguage(userId: number, language: string) {
+  const stmt = db.prepare("UPDATE users SET language = ? WHERE id = ?");
+  stmt.run(language, userId);
 }
 
 export function getInjuries(userId: number) {
