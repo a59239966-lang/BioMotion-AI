@@ -1,0 +1,69 @@
+<%- include('layout', { body: ` 
+<div class="container-sm" style="padding-top: 40px; padding-bottom: 40px;">
+  <div class="card">
+    <h1 class="text-center" style="margin-bottom: 8px;">Create Your Profile</h1>
+    <p class="text-center" style="color: #6B7280; margin-bottom: 32px;">Enter your details to get started with BioMotion.AI</p>
+    
+    <form action="/signup" method="POST">
+      <div class="form-group">
+        <label class="form-label">Name <span class="required">*</span></label>
+        <input type="text" name="name" class="form-control" placeholder="Your name" required>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label">Email <span class="required">*</span></label>
+        <input type="email" name="email" class="form-control" placeholder="your.email@example.com" required>
+        <p class="form-hint">Used to identify you - no password needed for MVP</p>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label">Height</label>
+        <input type="text" name="height" class="form-control" placeholder="e.g., 5\\'10\\" or 178cm">
+      </div>
+
+      <div class="form-group">
+        <label class="form-label">Weight</label>
+        <input type="text" name="weight" class="form-control" placeholder="e.g., 165 lbs or 75kg">
+      </div>
+
+      <div class="form-group">
+        <label class="form-label">Primary Sport</label>
+        <select name="sport" class="form-control">
+          <option value="">Select your sport</option>
+          <option value="Running">Running</option>
+          <option value="Cycling">Cycling</option>
+          <option value="Swimming">Swimming</option>
+          <option value="Weightlifting">Weightlifting</option>
+          <option value="Basketball">Basketball</option>
+          <option value="Football">Football</option>
+          <option value="Soccer">Soccer</option>
+          <option value="Tennis">Tennis</option>
+          <option value="CrossFit">CrossFit</option>
+          <option value="Yoga">Yoga</option>
+          <option value="Other">Other</option>
+        </select>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label">Goal</label>
+        <div class="radio-group">
+          <label class="radio-option">
+            <input type="radio" name="goal" value="Performance">
+            <span>Performance</span>
+          </label>
+          <label class="radio-option">
+            <input type="radio" name="goal" value="Recovery">
+            <span>Recovery</span>
+          </label>
+          <label class="radio-option">
+            <input type="radio" name="goal" value="Flexibility">
+            <span>Flexibility</span>
+          </label>
+        </div>
+      </div>
+
+      <button type="submit" class="btn btn-primary btn-block">Create Profile</button>
+    </form>
+  </div>
+</div>
+` }) %>

@@ -1,0 +1,107 @@
+<%- include('layout', { body: ` 
+<div class="container" style="padding-top: 24px; padding-bottom: 40px;">
+  <div class="dashboard-header">
+    <h1>Welcome back, ${user.name}!</h1>
+    <p style="color: #6B7280;">Track your recovery journey and stay on top of your health.</p>
+  </div>
+
+  <div class="quick-actions">
+    <a href="/injuries/new" class="action-card">
+      <span class="action-card-icon">&#128169;</span>
+      <span class="action-card-title">Log New Injury</span>
+    </a>
+    <a href="/surveys/new" class="action-card">
+      <span class="action-card-icon">&#128203;</span>
+      <span class="action-card-title">Complete Survey</span>
+    </a>
+  </div>
+
+  <div class="grid grid-2">
+    <div class="card">
+      <h3>Latest Injury</h3>
+      ${latestInjury ? \`
+        <div class="info-item mt-2">
+          <div class="info-label">Body Part</div>
+          <div class="info-value">${latestInjury.bodyPart}${latestInjury.side ? \` (\${latestInjury.side})\` : ''}</div>
+        </div>
+        <div class="flex gap-2 mt-2">
+          <div class="info-item" style="flex: 1;">
+            <div class="info-label">Pain Level</div>
+            <div class="info-value \${latestInjury.pain <= 3 ? 'pain-low' : latestInjury.pain <= 6 ? 'pain-medium' : 'pain-high'}">${latestInjury.pain}/10</div>
+          </div>
+          <div class="info-item" style="flex: 1;">
+            <div class="info-label">Stage</div>
+            <div class="info-value">${latestInjury.stage || 'N/A'}</div>
+          </div>
+        </div>
+        <a href="/injuries/${latestInjury.id}" class="btn btn-secondary btn-block mt-3">View Details</a>
+      \` : \`
+        <div class="empty-state" style="padding: 24px 0;">
+          <p>No injuries logged yet.</p>
+          <a href="/injuries/new" class="btn btn-primary mt-2">Log Your First Injury</a>
+        </div>
+      \`}
+    </div>
+
+    <div class="card">
+      <h3>Latest Survey</h3>
+      ${latestSurvey ? \`
+        <div class="flex gap-2 mt-2">
+          <div class="info-item" style="flex: 1;">
+            <div class="info-label">Fatigue</div>
+            <div class="info-value \${latestSurvey.fatigue <= 3 ? 'pain-low' : latestSurvey.fatigue <= 6 ? 'pain-medium' : 'pain-high'}">${latestSurvey.fatigue}/10</div>
+          </div>
+          <div class="info-item" style="flex: 1;">
+            <div class="info-label">Pain</div>
+            <div class="info-value \${latestSurvey.pain <= 3 ? 'pain-low' : latestSurvey.pain <= 6 ? 'pain-medium' : 'pain-high'}">${latestSurvey.pain}/10</div>
+          </div>
+          <div class="info-item" style="flex: 1;">
+            <div class="info-label">Sleep</div>
+            <div class="info-value">${latestSurvey.sleep}/10</div>
+          </div>
+        </div>
+        <div class="info-item mt-2">
+          <div class="info-label">Training</div>
+          <div class="info-value">${latestSurvey.trainingDone ? 'Yes' : 'No'}</div>
+        </div>
+        <p class="mt-2" style="font-size: 14px; color: #6B7280;">Logged: ${new Date(latestSurvey.createdAt).toLocaleDateString()}</p>
+      \` : \`
+        <div class="empty-state" style="padding: 24px 0;">
+          <p>No surveys completed yet.</p>
+          <a href="/surveys/new" class="btn btn-primary mt-2">Complete Your First Survey</a>
+        </div>
+      \`}
+    </div>
+  </div>
+
+  ${recentSurveys && recentSurveys.length > 1 ? \`
+  <div class="card mt-4">
+    <h3>Recent Trends</h3>
+    <div class="table-container mt-2">
+      <table class="table">
+        <thead>
+          <tr>
+            <th>Date</th>
+            <th>Fatigue</th>
+            <th>Pain</th>
+            <th>Sleep</th>
+            <th>Training</th>
+          </tr>
+        </thead>
+        <tbody>
+          \${recentSurveys.map(s => \`
+            <tr>
+              <td>\${new Date(s.createdAt).toLocaleDateString()}</td>
+              <td><span class="badge \${s.fatigue <= 3 ? 'badge-success' : s.fatigue <= 6 ? 'badge-warning' : 'badge-danger'}">\${s.fatigue}</span></td>
+              <td><span class="badge \${s.pain <= 3 ? 'badge-success' : s.pain <= 6 ? 'badge-warning' : 'badge-danger'}">\${s.pain}</span></td>
+              <td><span class="badge \${s.sleep >= 7 ? 'badge-success' : s.sleep >= 4 ? 'badge-warning' : 'badge-danger'}">\${s.sleep}</span></td>
+              <td>\${s.trainingDone ? 'Yes' : 'No'}</td>
+            </tr>
+          \`).join('')}
+        </tbody>
+      </table>
+    </div>
+  </div>
+  \` : ''}
+</div>
+` }) %>

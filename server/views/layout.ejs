@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title><%= typeof title !== 'undefined' ? title + ' - ' : '' %>BioMotion.AI</title>
+  <link rel="stylesheet" href="/css/styles.css">
+</head>
+<body>
+  <% if (typeof user !== 'undefined' && user) { %>
+  <header class="header">
+    <div class="container">
+      <div class="header-content">
+        <a href="/dashboard" class="logo">BioMotion<span>.AI</span></a>
+        <nav class="nav">
+          <a href="/dashboard" class="<%= typeof page !== 'undefined' && page === 'dashboard' ? 'active' : '' %>">Dashboard</a>
+          <a href="/injuries/new" class="<%= typeof page !== 'undefined' && page === 'add-injury' ? 'active' : '' %>">Add Injury</a>
+          <a href="/surveys/new" class="<%= typeof page !== 'undefined' && page === 'add-survey' ? 'active' : '' %>">Add Survey</a>
+          <a href="/history" class="<%= typeof page !== 'undefined' && page === 'history' ? 'active' : '' %>">History</a>
+        </nav>
+        <div class="user-info">
+          <span><%= user.name %></span>
+          <a href="/logout" class="logout-btn">Logout</a>
+        </div>
+      </div>
+    </div>
+  </header>
+  <% } %>
+
+  <main>
+    <div class="disclaimer">
+      <span class="disclaimer-icon">&#9888;</span>
+      <span class="disclaimer-text">This app provides general information and is not medical advice. Always consult a healthcare professional for injuries.</span>
+    </div>
+
+    <% if (typeof success !== 'undefined' && success) { %>
+    <div class="container">
+      <div class="alert alert-success"><%= success %></div>
+    </div>
+    <% } %>
+
+    <% if (typeof error !== 'undefined' && error) { %>
+    <div class="container">
+      <div class="alert alert-error"><%= error %></div>
+    </div>
+    <% } %>
+
+    <%- body %>
+  </main>
+
+  <footer class="footer">
+    <div class="container">
+      <p>&copy; 2025 BioMotion.AI - General information for athletes. Not a medical tool.</p>
+    </div>
+  </footer>
+</body>
+</html>

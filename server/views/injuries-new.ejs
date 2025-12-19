@@ -1,0 +1,95 @@
+<%- include('layout', { body: ` 
+<div class="container-md" style="padding-top: 40px; padding-bottom: 40px;">
+  <div class="card">
+    <h1 style="margin-bottom: 8px;">Log New Injury</h1>
+    <p style="color: #6B7280; margin-bottom: 32px;">Record details about your injury to track your recovery.</p>
+    
+    <form action="/injuries/new" method="POST">
+      <div class="form-group">
+        <label class="form-label">Body Part <span class="required">*</span></label>
+        <select name="bodyPart" class="form-control" required>
+          <option value="">Select body part</option>
+          <option value="Knee">Knee</option>
+          <option value="Ankle">Ankle</option>
+          <option value="Shoulder">Shoulder</option>
+          <option value="Elbow">Elbow</option>
+          <option value="Wrist">Wrist</option>
+          <option value="Back">Back</option>
+          <option value="Hip">Hip</option>
+          <option value="Hamstring">Hamstring</option>
+          <option value="Calf">Calf</option>
+          <option value="Other">Other</option>
+        </select>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label">Side</label>
+        <div class="radio-group">
+          <label class="radio-option">
+            <input type="radio" name="side" value="Left">
+            <span>Left</span>
+          </label>
+          <label class="radio-option">
+            <input type="radio" name="side" value="Right">
+            <span>Right</span>
+          </label>
+          <label class="radio-option">
+            <input type="radio" name="side" value="Both">
+            <span>Both</span>
+          </label>
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label">Duration</label>
+        <select name="duration" class="form-control">
+          <option value="">How long have you had this?</option>
+          <option value="< 1 week">Less than 1 week</option>
+          <option value="1-2 weeks">1-2 weeks</option>
+          <option value="2-4 weeks">2-4 weeks</option>
+          <option value="> 1 month">More than 1 month</option>
+        </select>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label">Start Date</label>
+        <input type="date" name="startDate" class="form-control">
+      </div>
+
+      <div class="form-group">
+        <label class="form-label">Pain Level (0-10)</label>
+        <div class="pain-level">
+          <input type="range" name="pain" class="pain-slider" min="0" max="10" value="5" id="painSlider" oninput="updatePainValue(this.value)">
+          <span class="pain-value pain-medium" id="painValue">5</span>
+        </div>
+        <p class="form-hint">0 = No pain, 10 = Worst pain imaginable</p>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label">Current Stage</label>
+        <select name="stage" class="form-control">
+          <option value="">Select stage</option>
+          <option value="Acute">Acute (just happened, initial inflammation)</option>
+          <option value="Recovery">Recovery (healing, rebuilding)</option>
+          <option value="Return to Sport">Return to Sport (getting back to activity)</option>
+        </select>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label">Notes</label>
+        <textarea name="notes" class="form-control" rows="4" placeholder="Any additional details about the injury, how it happened, symptoms, etc."></textarea>
+      </div>
+
+      <button type="submit" class="btn btn-primary btn-block">Log Injury</button>
+    </form>
+  </div>
+</div>
+
+<script>
+function updatePainValue(val) {
+  const display = document.getElementById('painValue');
+  display.textContent = val;
+  display.className = 'pain-value ' + (val <= 3 ? 'pain-low' : val <= 6 ? 'pain-medium' : 'pain-high');
+}
+</script>
+` }) %>

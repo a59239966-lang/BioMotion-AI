@@ -1,0 +1,368 @@
+{
+  "Knee": {
+    "overview": "The knee is one of the most complex joints in the body, consisting of bones, cartilage, ligaments, and tendons. Knee injuries are common in athletes and can range from minor strains to significant ligament tears. Recovery time varies greatly depending on the specific injury and its severity.",
+    "dos": [
+      "Apply ice for 15-20 minutes several times daily during the acute phase",
+      "Keep the knee elevated when resting to help reduce swelling",
+      "Use compression wraps to manage swelling",
+      "Perform gentle range-of-motion exercises as tolerated",
+      "Maintain strength in surrounding muscles (hips, core, calves)",
+      "Gradually return to activity based on how you feel"
+    ],
+    "donts": [
+      "Push through sharp or increasing pain",
+      "Return to high-impact activities too quickly",
+      "Ignore persistent swelling or instability",
+      "Skip warm-ups before physical activity",
+      "Sit with your knee bent for extended periods during acute phase"
+    ],
+    "videos": [
+      {
+        "title": "Knee Strengthening Exercises for Recovery",
+        "url": "https://www.youtube.com/watch?v=RjRgQ1KH-1U"
+      },
+      {
+        "title": "Physical Therapy Exercises for Knee Pain",
+        "url": "https://www.youtube.com/watch?v=7Kw0RSn4LYI"
+      },
+      {
+        "title": "Knee Mobility Routine for Athletes",
+        "url": "https://www.youtube.com/watch?v=HxMK3Ig4xPI"
+      },
+      {
+        "title": "Safe Return to Running After Knee Injury",
+        "url": "https://www.youtube.com/watch?v=5h-V1e-_L0k"
+      }
+    ],
+    "safetyNotes": "If you experience locking, giving way, significant swelling, or inability to bear weight, please consult a healthcare professional promptly. This guidance is for general awareness only."
+  },
+  "Shoulder": {
+    "overview": "The shoulder is a highly mobile ball-and-socket joint that relies heavily on muscles and tendons for stability. Athletes often experience shoulder issues from overhead movements, throwing, or swimming. Proper rehabilitation focuses on restoring mobility and strengthening the rotator cuff muscles.",
+    "dos": [
+      "Rest from aggravating activities initially",
+      "Apply ice to manage pain and inflammation",
+      "Perform gentle pendulum exercises to maintain mobility",
+      "Focus on rotator cuff and scapular strengthening exercises",
+      "Maintain good posture throughout the day",
+      "Progress gradually from mobility to strengthening exercises"
+    ],
+    "donts": [
+      "Sleep on the affected shoulder",
+      "Perform overhead pressing or throwing when in acute pain",
+      "Ignore pain that radiates down the arm",
+      "Rush back to full training intensity",
+      "Neglect the muscles around the shoulder blade"
+    ],
+    "videos": [
+      {
+        "title": "Shoulder Mobility and Strengthening Routine",
+        "url": "https://www.youtube.com/watch?v=eqWD1GxmjrQ"
+      },
+      {
+        "title": "Rotator Cuff Exercises for Athletes",
+        "url": "https://www.youtube.com/watch?v=gf-BRhT-sV0"
+      },
+      {
+        "title": "Shoulder Rehab Exercises",
+        "url": "https://www.youtube.com/watch?v=hb2zOG5-x2o"
+      },
+      {
+        "title": "Fix Shoulder Impingement",
+        "url": "https://www.youtube.com/watch?v=Ri4qOjtvMDM"
+      }
+    ],
+    "safetyNotes": "Seek professional evaluation if you experience shoulder weakness, numbness, or pain that wakes you at night. This information is for educational purposes only."
+  },
+  "Ankle": {
+    "overview": "Ankle injuries, particularly sprains, are among the most common sports injuries. The ankle joint provides stability while allowing movement in multiple directions. Recovery typically involves phases of protection, restoring range of motion, and rebuilding strength and balance.",
+    "dos": [
+      "Use the RICE protocol (Rest, Ice, Compression, Elevation) in acute phase",
+      "Perform alphabet exercises with your foot to restore mobility",
+      "Practice single-leg balance exercises as tolerated",
+      "Use an ankle brace or tape during return to activity if needed",
+      "Gradually progress to sport-specific movements",
+      "Work on calf and foot strength"
+    ],
+    "donts": [
+      "Walk without support if you cannot bear weight comfortably",
+      "Return to running or jumping too soon",
+      "Ignore recurrent rolling or instability",
+      "Skip balance training during recovery",
+      "Neglect to warm up the ankles before activity"
+    ],
+    "videos": [
+      {
+        "title": "Ankle Sprain Rehabilitation Exercises",
+        "url": "https://www.youtube.com/watch?v=1QYqbWN6fQE"
+      },
+      {
+        "title": "Balance Training for Ankle Stability",
+        "url": "https://www.youtube.com/watch?v=TKkL8rFKKLM"
+      },
+      {
+        "title": "Ankle Strengthening Routine",
+        "url": "https://www.youtube.com/watch?v=eYy0OXw7w5I"
+      },
+      {
+        "title": "Return to Sport After Ankle Injury",
+        "url": "https://www.youtube.com/watch?v=PB-Ykg0x8xI"
+      }
+    ],
+    "safetyNotes": "If you cannot bear weight, notice significant bruising, or have persistent instability after several weeks, please see a healthcare professional. This is general guidance only."
+  },
+  "Back": {
+    "overview": "The back, particularly the lower back, is a common source of pain for athletes. Back issues can stem from muscle strains, disc problems, or postural issues. A balanced approach focusing on mobility, core stability, and proper movement patterns is typically beneficial.",
+    "dos": [
+      "Stay moderately active - prolonged bed rest is often counterproductive",
+      "Apply heat or ice based on what feels better for you",
+      "Perform gentle stretches for the hips and hamstrings",
+      "Focus on core strengthening exercises",
+      "Maintain good posture during daily activities",
+      "Practice proper lifting mechanics"
+    ],
+    "donts": [
+      "Sit for prolonged periods without breaks",
+      "Perform heavy lifting during acute pain",
+      "Twist and bend simultaneously under load",
+      "Ignore pain that radiates down the legs",
+      "Rush back to high-intensity training"
+    ],
+    "videos": [
+      {
+        "title": "Lower Back Pain Relief Exercises",
+        "url": "https://www.youtube.com/watch?v=DWmGArQBtFI"
+      },
+      {
+        "title": "Core Exercises for Back Health",
+        "url": "https://www.youtube.com/watch?v=O-2E7P8h4po"
+      },
+      {
+        "title": "Hip Mobility for Lower Back Pain",
+        "url": "https://www.youtube.com/watch?v=eaYxSIhW_5o"
+      },
+      {
+        "title": "McGill Big 3 for Core Stability",
+        "url": "https://www.youtube.com/watch?v=2_e4I-brfqs"
+      }
+    ],
+    "safetyNotes": "Seek immediate medical attention if you experience numbness in the groin area, loss of bladder or bowel control, or severe progressive weakness. This guidance is educational only."
+  },
+  "Hamstring": {
+    "overview": "Hamstring injuries are prevalent in sports involving sprinting, kicking, and sudden accelerations. These three muscles at the back of the thigh are prone to strains and tears. Recovery requires patience and a progressive approach to loading.",
+    "dos": [
+      "Apply ice and compress in the initial days after injury",
+      "Begin gentle movement and walking as tolerated",
+      "Progress from isometric to dynamic strengthening exercises",
+      "Include Nordic hamstring exercises when ready",
+      "Gradually increase running speed before returning to sport",
+      "Address any hip or core weaknesses"
+    ],
+    "donts": [
+      "Stretch aggressively in the acute phase",
+      "Sprint before completing a progressive running program",
+      "Ignore tightness or discomfort when running",
+      "Return to sport without adequate strength testing",
+      "Skip eccentric strengthening exercises"
+    ],
+    "videos": [
+      {
+        "title": "Hamstring Strain Recovery Protocol",
+        "url": "https://www.youtube.com/watch?v=gQB0Ku1aWlI"
+      },
+      {
+        "title": "Nordic Hamstring Exercise Tutorial",
+        "url": "https://www.youtube.com/watch?v=PcthHFQ1uWk"
+      },
+      {
+        "title": "Progressive Hamstring Strengthening",
+        "url": "https://www.youtube.com/watch?v=9w_SY1pL4U0"
+      },
+      {
+        "title": "Return to Running After Hamstring Injury",
+        "url": "https://www.youtube.com/watch?v=gZSNQhOGxck"
+      }
+    ],
+    "safetyNotes": "If you heard a pop at the time of injury, have significant bruising, or cannot walk without limping after several days, please consult a healthcare provider. This is general information only."
+  },
+  "Hip": {
+    "overview": "The hip is a powerful ball-and-socket joint essential for athletic performance. Hip issues can range from muscle strains to joint problems. Addressing hip mobility and strength is important for overall lower body function and injury prevention.",
+    "dos": [
+      "Perform gentle hip mobility exercises daily",
+      "Strengthen the glutes and hip rotator muscles",
+      "Use foam rolling on tight hip muscles",
+      "Maintain flexibility in hip flexors and piriformis",
+      "Practice single-leg exercises for balance and strength",
+      "Address any lower back issues that may contribute"
+    ],
+    "donts": [
+      "Sit in deep hip flexion for extended periods",
+      "Ignore clicking or catching sensations in the hip",
+      "Push through activities that cause sharp groin pain",
+      "Neglect gluteal strengthening",
+      "Rush back to high-impact activities"
+    ],
+    "videos": [
+      {
+        "title": "Hip Mobility Routine for Athletes",
+        "url": "https://www.youtube.com/watch?v=EN6HAheRHYQ"
+      },
+      {
+        "title": "Glute Activation and Strengthening",
+        "url": "https://www.youtube.com/watch?v=0GsVJsS_3cs"
+      },
+      {
+        "title": "Hip Flexor Stretches and Exercises",
+        "url": "https://www.youtube.com/watch?v=lbozu0DPcYI"
+      },
+      {
+        "title": "Single Leg Hip Exercises",
+        "url": "https://www.youtube.com/watch?v=sFv4vM4D4JY"
+      }
+    ],
+    "safetyNotes": "If you experience groin pain that persists with rest, significant limitation in hip movement, or pain at night, please see a healthcare professional. This information is for general awareness only."
+  },
+  "Calf": {
+    "overview": "The calf muscles (gastrocnemius and soleus) are critical for running, jumping, and pushing off movements. Calf injuries can range from minor strains to more significant tears. Gradual progressive loading is key to recovery and preventing reinjury.",
+    "dos": [
+      "Apply ice and compression in the acute phase",
+      "Begin gentle ankle pumps and walking as tolerated",
+      "Progress from seated to standing calf raises",
+      "Include both bent-knee and straight-knee exercises",
+      "Gradually increase plyometric activities",
+      "Focus on eccentric calf exercises"
+    ],
+    "donts": [
+      "Stretch the calf aggressively immediately after injury",
+      "Return to sprinting without a progressive loading program",
+      "Ignore persistent tightness or pain during running",
+      "Skip the strengthening phase of recovery",
+      "Neglect proper warm-up before activity"
+    ],
+    "videos": [
+      {
+        "title": "Calf Strain Rehabilitation Exercises",
+        "url": "https://www.youtube.com/watch?v=qiGvEJrMH9E"
+      },
+      {
+        "title": "Eccentric Calf Strengthening",
+        "url": "https://www.youtube.com/watch?v=0JgMk-oG_sE"
+      },
+      {
+        "title": "Return to Running After Calf Injury",
+        "url": "https://www.youtube.com/watch?v=gR8-QZ5dC1o"
+      },
+      {
+        "title": "Calf Mobility and Strength Routine",
+        "url": "https://www.youtube.com/watch?v=F7WQZz-e9NI"
+      }
+    ],
+    "safetyNotes": "If you felt a sudden pop, have significant swelling, or cannot push off on the affected leg, please see a healthcare professional. This guidance is for educational purposes only."
+  },
+  "Elbow": {
+    "overview": "Elbow injuries in athletes often involve the tendons (tennis elbow, golfer's elbow) or ligaments. The elbow is crucial for gripping, throwing, and racquet sports. Recovery focuses on managing load, addressing contributing factors, and progressive strengthening.",
+    "dos": [
+      "Rest from aggravating activities initially",
+      "Apply ice to manage pain and inflammation",
+      "Perform gentle wrist and forearm stretches",
+      "Use a counterforce brace during activities if it helps",
+      "Focus on eccentric wrist exercises",
+      "Address grip strength and technique issues"
+    ],
+    "donts": [
+      "Grip too tightly during activities",
+      "Continue activities that cause increasing pain",
+      "Ignore pain that persists despite rest",
+      "Rush back to full training volume",
+      "Neglect shoulder and upper back strength"
+    ],
+    "videos": [
+      {
+        "title": "Tennis Elbow Exercises",
+        "url": "https://www.youtube.com/watch?v=_N-5_VfT3WI"
+      },
+      {
+        "title": "Golfer's Elbow Rehabilitation",
+        "url": "https://www.youtube.com/watch?v=eozdVDA78K0"
+      },
+      {
+        "title": "Forearm Strengthening for Elbow Pain",
+        "url": "https://www.youtube.com/watch?v=CxKc8IRaBbE"
+      },
+      {
+        "title": "Wrist and Elbow Mobility Routine",
+        "url": "https://www.youtube.com/watch?v=pLPCnVpjt0M"
+      }
+    ],
+    "safetyNotes": "If you have significant swelling, inability to straighten the elbow, or numbness/tingling in the hand, please consult a healthcare professional. This is general guidance only."
+  },
+  "Wrist": {
+    "overview": "Wrist injuries are common in athletes who fall on outstretched hands or perform repetitive gripping activities. The wrist's many small bones and ligaments make it complex. Recovery involves protecting the joint while gradually restoring function.",
+    "dos": [
+      "Immobilize or support the wrist if needed during healing",
+      "Apply ice to reduce pain and swelling",
+      "Perform gentle range-of-motion exercises as tolerated",
+      "Strengthen the forearm muscles progressively",
+      "Consider using wrist support during return to activity",
+      "Address any equipment or technique issues"
+    ],
+    "donts": [
+      "Push through sharp pain in the wrist",
+      "Bear weight on a painful wrist without clearance",
+      "Ignore persistent pain after a fall on the hand",
+      "Return to gripping activities too quickly",
+      "Neglect overall arm and shoulder strength"
+    ],
+    "videos": [
+      {
+        "title": "Wrist Pain Exercises and Stretches",
+        "url": "https://www.youtube.com/watch?v=BHxAlg0lGgE"
+      },
+      {
+        "title": "Wrist Strengthening Routine",
+        "url": "https://www.youtube.com/watch?v=5L4CPbPaR6g"
+      },
+      {
+        "title": "Wrist Mobility for Athletes",
+        "url": "https://www.youtube.com/watch?v=mSZWSQSSEjE"
+      },
+      {
+        "title": "Forearm and Wrist Rehabilitation",
+        "url": "https://www.youtube.com/watch?v=CLjtSyuE11I"
+      }
+    ],
+    "safetyNotes": "If you have significant swelling, deformity, or inability to move the wrist after injury, please seek medical evaluation. Persistent pain in the snuffbox area (thumb side) after a fall needs assessment. This is general information only."
+  },
+  "Other": {
+    "overview": "Every injury is unique, and not all injuries fit neatly into specific categories. General principles of injury management include protecting the injured area, gradually restoring movement and strength, and progressing activities based on symptoms.",
+    "dos": [
+      "Apply the PEACE & LOVE principles: Protection, Elevation, Avoid anti-inflammatories, Compression, Education & Load, Optimism, Vascularisation, Exercise",
+      "Listen to your body and respect pain signals",
+      "Stay active in ways that don't aggravate the injury",
+      "Focus on maintaining overall fitness during recovery",
+      "Set realistic expectations for recovery timeline",
+      "Consider keeping an injury diary to track progress"
+    ],
+    "donts": [
+      "Ignore persistent or worsening symptoms",
+      "Rush back to full activity before you're ready",
+      "Compare your recovery to others",
+      "Neglect sleep and nutrition during recovery",
+      "Avoid seeking professional help if you're not progressing"
+    ],
+    "videos": [
+      {
+        "title": "General Principles of Sports Injury Recovery",
+        "url": "https://www.youtube.com/watch?v=d7Yo0MqLyXk"
+      },
+      {
+        "title": "How to Return to Sport After Injury",
+        "url": "https://www.youtube.com/watch?v=_P8-CRq8CzA"
+      },
+      {
+        "title": "Injury Prevention and Management Tips",
+        "url": "https://www.youtube.com/watch?v=9P1GeFqJMR8"
+      }
+    ],
+    "safetyNotes": "If you have any concerns about your injury, difficulty with daily activities, or symptoms that are not improving, please consult a healthcare professional. This app provides general information only and is not a substitute for professional medical advice."
+  }
+}

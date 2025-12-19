@@ -1,241 +1,315 @@
 import express from "express";
-import type { Request, Response, NextFunction } from "express";
-import { registerRoutes } from "./routes";
-import * as fs from "fs";
-import * as path from "path";
+import session from "express-session";
+import cookieParser from "cookie-parser";
+import path from "path";
+import fs from "fs";
+import OpenAI from "openai";
+import { initDatabase, getUser, getUserByEmail, createUser, getInjuries, getInjury, createInjury, getSurveys, getLatestSurveys, createSurvey } from "./db";
 
 const app = express();
-const log = console.log;
+const PORT = 5000;
 
-declare module "http" {
-  interface IncomingMessage {
-    rawBody: unknown;
+initDatabase();
+
+const guidanceLibraryPath = path.join(__dirname, "..", "server", "data", "guidanceLibrary.json");
+let guidanceLibrary: Record<string, any> = {};
+try {
+  guidanceLibrary = JSON.parse(fs.readFileSync(guidanceLibraryPath, "utf-8"));
+} catch (err) {
+  console.log("Note: Guidance library not found at build path, trying alternative...");
+  try {
+    const altPath = path.join(process.cwd(), "server", "data", "guidanceLibrary.json");
+    guidanceLibrary = JSON.parse(fs.readFileSync(altPath, "utf-8"));
+  } catch (err2) {
+    console.error("Could not load guidance library:", err2);
   }
 }
 
-function setupCors(app: express.Application) {
-  app.use((req, res, next) => {
-    const origins = new Set<string>();
+const openai = new OpenAI({
+  apiKey: process.env.AI_INTEGRATIONS_OPENAI_API_KEY,
+  baseURL: process.env.AI_INTEGRATIONS_OPENAI_BASE_URL,
+});
 
-    if (process.env.REPLIT_DEV_DOMAIN) {
-      origins.add(`https://${process.env.REPLIT_DEV_DOMAIN}`);
-    }
+app.set("view engine", "ejs");
+app.set("views", path.join(process.cwd(), "server", "views"));
 
-    if (process.env.REPLIT_DOMAINS) {
-      process.env.REPLIT_DOMAINS.split(",").forEach((d) => {
-        origins.add(`https://${d.trim()}`);
-      });
-    }
+app.use(express.urlencoded({ extended: true }));
+app.use(express.json());
+app.use(cookieParser());
+app.use(express.static(path.join(process.cwd(), "server", "public")));
 
-    const origin = req.header("origin");
+app.use(session({
+  secret: process.env.SESSION_SECRET || "biomotion-secret-key-change-in-production",
+  resave: false,
+  saveUninitialized: false,
+  cookie: { secure: false, maxAge: 30 * 24 * 60 * 60 * 1000 }
+}));
 
-    if (origin && origins.has(origin)) {
-      res.header("Access-Control-Allow-Origin", origin);
-      res.header(
-        "Access-Control-Allow-Methods",
-        "GET, POST, PUT, DELETE, OPTIONS",
-      );
-      res.header("Access-Control-Allow-Headers", "Content-Type");
-      res.header("Access-Control-Allow-Credentials", "true");
-    }
+declare module "express-session" {
+  interface SessionData {
+    userId?: number;
+  }
+}
 
-    if (req.method === "OPTIONS") {
-      return res.sendStatus(200);
-    }
+function requireAuth(req: express.Request, res: express.Response, next: express.NextFunction) {
+  if (!req.session.userId) {
+    return res.redirect("/signup");
+  }
+  const user = getUser(req.session.userId);
+  if (!user) {
+    req.session.destroy(() => {});
+    return res.redirect("/signup");
+  }
+  res.locals.user = user;
+  next();
+}
 
-    next();
+app.get("/", (req, res) => {
+  if (req.session.userId) {
+    return res.redirect("/dashboard");
+  }
+  res.render("index", { user: null });
+});
+
+app.get("/signup", (req, res) => {
+  if (req.session.userId) {
+    return res.redirect("/dashboard");
+  }
+  res.render("signup", { user: null, error: null });
+});
+
+app.post("/signup", (req, res) => {
+  const { name, email, height, weight, sport, goal } = req.body;
+
+  if (!name || !email) {
+    return res.render("signup", { user: null, error: "Name and email are required." });
+  }
+
+  let user = getUserByEmail(email) as any;
+  
+  if (user) {
+    req.session.userId = user.id;
+    return res.redirect("/dashboard");
+  }
+
+  try {
+    const userId = createUser({ email, name, height, weight, sport, goal });
+    req.session.userId = Number(userId);
+    res.redirect("/dashboard");
+  } catch (err) {
+    console.error("Error creating user:", err);
+    res.render("signup", { user: null, error: "Failed to create profile. Please try again." });
+  }
+});
+
+app.get("/logout", (req, res) => {
+  req.session.destroy(() => {
+    res.redirect("/");
   });
-}
+});
 
-function setupBodyParsing(app: express.Application) {
-  app.use(
-    express.json({
-      verify: (req, _res, buf) => {
-        req.rawBody = buf;
-      },
-    }),
-  );
+app.get("/dashboard", requireAuth, (req, res) => {
+  const user = res.locals.user as any;
+  const injuries = getInjuries(user.id) as any[];
+  const surveys = getSurveys(user.id) as any[];
+  
+  const latestInjury = injuries[0] || null;
+  const latestSurvey = surveys[0] || null;
+  const recentSurveys = surveys.slice(0, 10);
 
-  app.use(express.urlencoded({ extended: false }));
-}
+  res.render("dashboard", {
+    user,
+    page: "dashboard",
+    latestInjury,
+    latestSurvey,
+    recentSurveys
+  });
+});
 
-function setupRequestLogging(app: express.Application) {
-  app.use((req, res, next) => {
-    const start = Date.now();
-    const path = req.path;
-    let capturedJsonResponse: Record<string, unknown> | undefined = undefined;
+app.get("/injuries/new", requireAuth, (req, res) => {
+  res.render("injuries-new", {
+    user: res.locals.user,
+    page: "add-injury"
+  });
+});
 
-    const originalResJson = res.json;
-    res.json = function (bodyJson, ...args) {
-      capturedJsonResponse = bodyJson;
-      return originalResJson.apply(res, [bodyJson, ...args]);
-    };
+app.post("/injuries/new", requireAuth, (req, res) => {
+  const user = res.locals.user as any;
+  const { bodyPart, side, duration, startDate, pain, stage, notes } = req.body;
 
-    res.on("finish", () => {
-      if (!path.startsWith("/api")) return;
+  if (!bodyPart) {
+    return res.render("injuries-new", {
+      user,
+      page: "add-injury",
+      error: "Body part is required."
+    });
+  }
 
-      const duration = Date.now() - start;
-
-      let logLine = `${req.method} ${path} ${res.statusCode} in ${duration}ms`;
-      if (capturedJsonResponse) {
-        logLine += ` :: ${JSON.stringify(capturedJsonResponse)}`;
-      }
-
-      if (logLine.length > 80) {
-        logLine = logLine.slice(0, 79) + "…";
-      }
-
-      log(logLine);
+  try {
+    const injuryId = createInjury({
+      userId: user.id,
+      bodyPart,
+      side: side || null,
+      duration: duration || null,
+      startDate: startDate || null,
+      stage: stage || null,
+      pain: parseInt(pain) || 0,
+      notes: notes || null
     });
 
-    next();
-  });
-}
+    res.redirect(`/injuries/${injuryId}`);
+  } catch (err) {
+    console.error("Error creating injury:", err);
+    res.render("injuries-new", {
+      user,
+      page: "add-injury",
+      error: "Failed to log injury. Please try again."
+    });
+  }
+});
 
-function getAppName(): string {
+app.get("/injuries/:id", requireAuth, (req, res) => {
+  const user = res.locals.user as any;
+  const injuryId = parseInt(req.params.id);
+  const injury = getInjury(injuryId, user.id) as any;
+
+  if (!injury) {
+    return res.redirect("/dashboard");
+  }
+
+  const guidance = guidanceLibrary[injury.bodyPart] || guidanceLibrary["Other"];
+
+  res.render("injury-detail", {
+    user,
+    page: null,
+    injury,
+    guidance
+  });
+});
+
+app.get("/surveys/new", requireAuth, (req, res) => {
+  res.render("surveys-new", {
+    user: res.locals.user,
+    page: "add-survey"
+  });
+});
+
+app.post("/surveys/new", requireAuth, (req, res) => {
+  const user = res.locals.user as any;
+  const { fatigue, pain, sleep, trainingDone, note } = req.body;
+
   try {
-    const appJsonPath = path.resolve(process.cwd(), "app.json");
-    const appJsonContent = fs.readFileSync(appJsonPath, "utf-8");
-    const appJson = JSON.parse(appJsonContent);
-    return appJson.expo?.name || "App Landing Page";
-  } catch {
-    return "App Landing Page";
+    createSurvey({
+      userId: user.id,
+      fatigue: parseInt(fatigue) || 0,
+      pain: parseInt(pain) || 0,
+      sleep: parseInt(sleep) || 0,
+      trainingDone: trainingDone === "1" ? 1 : 0,
+      note: note || null
+    });
+
+    res.redirect("/dashboard");
+  } catch (err) {
+    console.error("Error creating survey:", err);
+    res.render("surveys-new", {
+      user,
+      page: "add-survey",
+      error: "Failed to submit survey. Please try again."
+    });
   }
-}
+});
 
-function serveExpoManifest(platform: string, res: Response) {
-  const manifestPath = path.resolve(
-    process.cwd(),
-    "static-build",
-    platform,
-    "manifest.json",
-  );
+app.get("/history", requireAuth, (req, res) => {
+  const user = res.locals.user as any;
+  const injuries = getInjuries(user.id);
+  const surveys = getSurveys(user.id);
 
-  if (!fs.existsSync(manifestPath)) {
-    return res
-      .status(404)
-      .json({ error: `Manifest not found for platform: ${platform}` });
+  res.render("history", {
+    user,
+    page: "history",
+    injuries,
+    surveys
+  });
+});
+
+app.post("/api/generate-summary", requireAuth, async (req, res) => {
+  const user = res.locals.user as any;
+  const { injuryId } = req.body;
+
+  if (!process.env.AI_INTEGRATIONS_OPENAI_API_KEY) {
+    return res.json({
+      error: "AI summary is not available. Please configure an OpenAI API key to enable this feature."
+    });
   }
 
-  res.setHeader("expo-protocol-version", "1");
-  res.setHeader("expo-sfv-version", "0");
-  res.setHeader("content-type", "application/json");
-
-  const manifest = fs.readFileSync(manifestPath, "utf-8");
-  res.send(manifest);
-}
-
-function serveLandingPage({
-  req,
-  res,
-  landingPageTemplate,
-  appName,
-}: {
-  req: Request;
-  res: Response;
-  landingPageTemplate: string;
-  appName: string;
-}) {
-  const forwardedProto = req.header("x-forwarded-proto");
-  const protocol = forwardedProto || req.protocol || "https";
-  const forwardedHost = req.header("x-forwarded-host");
-  const host = forwardedHost || req.get("host");
-  const baseUrl = `${protocol}://${host}`;
-  const expsUrl = `${host}`;
-
-  log(`baseUrl`, baseUrl);
-  log(`expsUrl`, expsUrl);
-
-  const html = landingPageTemplate
-    .replace(/BASE_URL_PLACEHOLDER/g, baseUrl)
-    .replace(/EXPS_URL_PLACEHOLDER/g, expsUrl)
-    .replace(/APP_NAME_PLACEHOLDER/g, appName);
-
-  res.setHeader("Content-Type", "text/html; charset=utf-8");
-  res.status(200).send(html);
-}
-
-function configureExpoAndLanding(app: express.Application) {
-  const templatePath = path.resolve(
-    process.cwd(),
-    "server",
-    "templates",
-    "landing-page.html",
-  );
-  const landingPageTemplate = fs.readFileSync(templatePath, "utf-8");
-  const appName = getAppName();
-
-  log("Serving static Expo files with dynamic manifest routing");
-
-  app.use((req: Request, res: Response, next: NextFunction) => {
-    if (req.path.startsWith("/api")) {
-      return next();
+  try {
+    const injury = getInjury(injuryId, user.id) as any;
+    if (!injury) {
+      return res.json({ error: "Injury not found." });
     }
 
-    if (req.path !== "/" && req.path !== "/manifest") {
-      return next();
-    }
+    const recentSurveys = getLatestSurveys(user.id, 3) as any[];
 
-    const platform = req.header("expo-platform");
-    if (platform && (platform === "ios" || platform === "android")) {
-      return serveExpoManifest(platform, res);
-    }
+    const surveyInfo = recentSurveys.length > 0
+      ? recentSurveys.map((s, i) => 
+          `Survey ${i + 1} (${new Date(s.createdAt).toLocaleDateString()}): Fatigue ${s.fatigue}/10, Pain ${s.pain}/10, Sleep ${s.sleep}/10, Training: ${s.trainingDone ? 'Yes' : 'No'}${s.note ? `, Notes: ${s.note}` : ''}`
+        ).join("\n")
+      : "No recent surveys available.";
 
-    if (req.path === "/") {
-      return serveLandingPage({
-        req,
-        res,
-        landingPageTemplate,
-        appName,
-      });
-    }
+    const painTrend = recentSurveys.length >= 2
+      ? recentSurveys[0].pain > recentSurveys[recentSurveys.length - 1].pain
+        ? "increasing"
+        : recentSurveys[0].pain < recentSurveys[recentSurveys.length - 1].pain
+          ? "decreasing"
+          : "stable"
+      : "unknown";
 
-    next();
-  });
+    const prompt = `You are a helpful sports recovery assistant providing general awareness and guidance. You are NOT a medical professional and cannot diagnose, prescribe, or provide medical advice.
 
-  app.use("/assets", express.static(path.resolve(process.cwd(), "assets")));
-  app.use(express.static(path.resolve(process.cwd(), "static-build")));
+User Profile:
+- Name: ${user.name}
+- Sport: ${user.sport || 'Not specified'}
+- Goal: ${user.goal || 'Not specified'}
+- Height: ${user.height || 'Not specified'}
+- Weight: ${user.weight || 'Not specified'}
 
-  log("Expo routing: Checking expo-platform header on / and /manifest");
-}
+Current Injury:
+- Body Part: ${injury.bodyPart}${injury.side ? ` (${injury.side})` : ''}
+- Pain Level: ${injury.pain}/10
+- Stage: ${injury.stage || 'Not specified'}
+- Duration: ${injury.duration || 'Not specified'}
+- Start Date: ${injury.startDate || 'Not specified'}
+- Notes: ${injury.notes || 'None'}
 
-function setupErrorHandler(app: express.Application) {
-  app.use((err: unknown, _req: Request, res: Response, _next: NextFunction) => {
-    const error = err as {
-      status?: number;
-      statusCode?: number;
-      message?: string;
-    };
+Recent Survey Data:
+${surveyInfo}
 
-    const status = error.status || error.statusCode || 500;
-    const message = error.message || "Internal Server Error";
+Pain Trend: ${painTrend}
 
-    res.status(status).json({ message });
+Please provide a brief, supportive summary (2-3 paragraphs) that:
+1. Acknowledges their current situation with their ${injury.bodyPart} injury
+2. Provides general awareness about recovery considerations for someone in the ${injury.stage || 'recovery'} stage
+3. If pain is 7 or higher, or the trend is increasing, strongly recommend consulting a healthcare professional
+4. Offer encouragement while emphasizing this is general guidance, not medical advice
 
-    throw err;
-  });
-}
+Keep the tone supportive but clear that this is for awareness only. Never use definitive medical language or make specific treatment recommendations.`;
 
-(async () => {
-  setupCors(app);
-  setupBodyParsing(app);
-  setupRequestLogging(app);
+    const response = await openai.chat.completions.create({
+      model: "gpt-4o",
+      messages: [{ role: "user", content: prompt }],
+      max_tokens: 500,
+      temperature: 0.7
+    });
 
-  configureExpoAndLanding(app);
+    const summary = response.choices[0]?.message?.content || "Unable to generate summary.";
 
-  const server = await registerRoutes(app);
+    res.json({ summary });
+  } catch (err) {
+    console.error("Error generating AI summary:", err);
+    res.json({ error: "Failed to generate summary. Please try again later." });
+  }
+});
 
-  setupErrorHandler(app);
-
-  const port = parseInt(process.env.PORT || "5000", 10);
-  server.listen(
-    {
-      port,
-      host: "0.0.0.0",
-      reusePort: true,
-    },
-    () => {
-      log(`express server serving on port ${port}`);
-    },
-  );
-})();
+app.listen(PORT, "0.0.0.0", () => {
+  console.log(`BioMotion.AI server running on port ${PORT}`);
+});
