@@ -11,58 +11,116 @@ export function initDatabase() {
     CREATE TABLE IF NOT EXISTS users (
       id INTEGER PRIMARY KEY AUTOINCREMENT,
       email TEXT UNIQUE NOT NULL,
-      name TEXT NOT NULL,
+      name TEXT DEFAULT NULL,
+      age INTEGER,
       height TEXT,
       weight TEXT,
       sport TEXT,
       goal TEXT,
-      language TEXT DEFAULT 'en',
+      injuryStartDate TEXT,
       createdAt TEXT DEFAULT (datetime('now'))
-    );`);
-  
-  // Add language column if it doesn't exist (for existing databases)
+    );
+  `);
+
+  // Add columns if they don't exist (for existing databases)
+  const userColumns = ['age', 'injuryStartDate'];
   try {
     const tableInfo = db.prepare("PRAGMA table_info(users)").all() as any[];
-    const hasLanguage = tableInfo.some((col: any) => col.name === 'language');
-    if (!hasLanguage) {
-      db.exec("ALTER TABLE users ADD COLUMN language TEXT DEFAULT 'en'");
+    for (const col of userColumns) {
+      const hasCol = tableInfo.some((c: any) => c.name === col);
+      if (!hasCol) {
+        if (col === 'age') {
+          db.exec("ALTER TABLE users ADD COLUMN age INTEGER");
+        } else if (col === 'injuryStartDate') {
+          db.exec("ALTER TABLE users ADD COLUMN injuryStartDate TEXT");
+        }
+      }
     }
   } catch (e) {
-    // Column might already exist
+    // Columns might already exist
   }
 
   db.exec(`
-
     CREATE TABLE IF NOT EXISTS injuries (
       id INTEGER PRIMARY KEY AUTOINCREMENT,
       userId INTEGER NOT NULL,
       bodyPart TEXT NOT NULL,
       side TEXT,
-      duration TEXT,
       startDate TEXT,
+      duration TEXT,
       stage TEXT,
       pain INTEGER DEFAULT 0,
       notes TEXT,
+      isActive INTEGER DEFAULT 1,
       createdAt TEXT DEFAULT (datetime('now')),
       FOREIGN KEY (userId) REFERENCES users(id)
     );
+  `);
 
-    CREATE TABLE IF NOT EXISTS surveys (
+  // Add isActive column if it doesn't exist
+  try {
+    const injuryInfo = db.prepare("PRAGMA table_info(injuries)").all() as any[];
+    const hasIsActive = injuryInfo.some((c: any) => c.name === 'isActive');
+    if (!hasIsActive) {
+      db.exec("ALTER TABLE injuries ADD COLUMN isActive INTEGER DEFAULT 1");
+    }
+  } catch (e) {}
+
+  db.exec(`
+    CREATE TABLE IF NOT EXISTS daily_plans (
       id INTEGER PRIMARY KEY AUTOINCREMENT,
       userId INTEGER NOT NULL,
-      fatigue INTEGER DEFAULT 0,
-      pain INTEGER DEFAULT 0,
-      sleep INTEGER DEFAULT 0,
-      trainingDone INTEGER DEFAULT 0,
-      note TEXT,
+      injuryId INTEGER,
+      date TEXT NOT NULL,
+      planJson TEXT,
       createdAt TEXT DEFAULT (datetime('now')),
-      FOREIGN KEY (userId) REFERENCES users(id)
+      FOREIGN KEY (userId) REFERENCES users(id),
+      FOREIGN KEY (injuryId) REFERENCES injuries(id)
+    );
+
+    CREATE TABLE IF NOT EXISTS checklist_items (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      planId INTEGER NOT NULL,
+      category TEXT NOT NULL,
+      title TEXT NOT NULL,
+      details TEXT,
+      completed INTEGER DEFAULT 0,
+      difficulty TEXT,
+      painChange TEXT,
+      FOREIGN KEY (planId) REFERENCES daily_plans(id)
+    );
+
+    CREATE TABLE IF NOT EXISTS daily_diary (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      userId INTEGER NOT NULL,
+      injuryId INTEGER,
+      date TEXT NOT NULL,
+      pain INTEGER DEFAULT 0,
+      fatigue INTEGER DEFAULT 0,
+      sleep INTEGER DEFAULT 0,
+      trained INTEGER DEFAULT 0,
+      memo TEXT,
+      createdAt TEXT DEFAULT (datetime('now')),
+      FOREIGN KEY (userId) REFERENCES users(id),
+      FOREIGN KEY (injuryId) REFERENCES injuries(id)
+    );
+
+    CREATE TABLE IF NOT EXISTS weekly_recaps (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      userId INTEGER NOT NULL,
+      injuryId INTEGER,
+      weekStartDate TEXT NOT NULL,
+      recapText TEXT,
+      createdAt TEXT DEFAULT (datetime('now')),
+      FOREIGN KEY (userId) REFERENCES users(id),
+      FOREIGN KEY (injuryId) REFERENCES injuries(id)
     );
   `);
 
   console.log("Database initialized successfully");
 }
 
+// User functions
 export function getUser(id: number) {
   return db.prepare("SELECT * FROM users WHERE id = ?").get(id);
 }
@@ -71,50 +129,275 @@ export function getUserByEmail(email: string) {
   return db.prepare("SELECT * FROM users WHERE email = ?").get(email);
 }
 
-export function createUser(data: { email: string; name: string; height?: string; weight?: string; sport?: string; goal?: string; language?: string }) {
-  const stmt = db.prepare(`
-    INSERT INTO users (email, name, height, weight, sport, goal, language)
-    VALUES (@email, @name, @height, @weight, @sport, @goal, @language)
-  `);
-  const result = stmt.run({ ...data, language: data.language || 'en' });
+export function createUser(email: string) {
+  const stmt = db.prepare("INSERT INTO users (email) VALUES (?)");
+  const result = stmt.run(email);
   return result.lastInsertRowid;
 }
 
-export function updateUserLanguage(userId: number, language: string) {
-  const stmt = db.prepare("UPDATE users SET language = ? WHERE id = ?");
-  stmt.run(language, userId);
+export function updateUser(id: number, data: {
+  name?: string;
+  age?: number;
+  height?: string;
+  weight?: string;
+  sport?: string;
+  goal?: string;
+  injuryStartDate?: string;
+}) {
+  const fields: string[] = [];
+  const values: any[] = [];
+  
+  if (data.name !== undefined) { fields.push("name = ?"); values.push(data.name); }
+  if (data.age !== undefined) { fields.push("age = ?"); values.push(data.age); }
+  if (data.height !== undefined) { fields.push("height = ?"); values.push(data.height); }
+  if (data.weight !== undefined) { fields.push("weight = ?"); values.push(data.weight); }
+  if (data.sport !== undefined) { fields.push("sport = ?"); values.push(data.sport); }
+  if (data.goal !== undefined) { fields.push("goal = ?"); values.push(data.goal); }
+  if (data.injuryStartDate !== undefined) { fields.push("injuryStartDate = ?"); values.push(data.injuryStartDate); }
+  
+  if (fields.length === 0) return;
+  
+  values.push(id);
+  const stmt = db.prepare(`UPDATE users SET ${fields.join(", ")} WHERE id = ?`);
+  stmt.run(...values);
 }
 
+// Injury functions
 export function getInjuries(userId: number) {
   return db.prepare("SELECT * FROM injuries WHERE userId = ? ORDER BY createdAt DESC").all(userId);
+}
+
+export function getActiveInjury(userId: number) {
+  return db.prepare("SELECT * FROM injuries WHERE userId = ? AND isActive = 1 ORDER BY createdAt DESC LIMIT 1").get(userId);
 }
 
 export function getInjury(id: number, userId: number) {
   return db.prepare("SELECT * FROM injuries WHERE id = ? AND userId = ?").get(id, userId);
 }
 
-export function createInjury(data: { userId: number; bodyPart: string; side?: string; duration?: string; startDate?: string; stage?: string; pain?: number; notes?: string }) {
+export function createInjury(data: {
+  userId: number;
+  bodyPart: string;
+  side?: string;
+  startDate?: string;
+  duration?: string;
+  stage?: string;
+  pain?: number;
+  notes?: string;
+}) {
+  // Deactivate other injuries
+  db.prepare("UPDATE injuries SET isActive = 0 WHERE userId = ?").run(data.userId);
+  
   const stmt = db.prepare(`
-    INSERT INTO injuries (userId, bodyPart, side, duration, startDate, stage, pain, notes)
-    VALUES (@userId, @bodyPart, @side, @duration, @startDate, @stage, @pain, @notes)
+    INSERT INTO injuries (userId, bodyPart, side, startDate, duration, stage, pain, notes, isActive)
+    VALUES (@userId, @bodyPart, @side, @startDate, @duration, @stage, @pain, @notes, 1)
   `);
   const result = stmt.run(data);
   return result.lastInsertRowid;
 }
 
-export function getSurveys(userId: number) {
-  return db.prepare("SELECT * FROM surveys WHERE userId = ? ORDER BY createdAt DESC").all(userId);
+// Daily Plan functions
+export function getDailyPlan(userId: number, date: string) {
+  return db.prepare("SELECT * FROM daily_plans WHERE userId = ? AND date = ?").get(userId, date);
 }
 
-export function getLatestSurveys(userId: number, limit: number = 3) {
-  return db.prepare("SELECT * FROM surveys WHERE userId = ? ORDER BY createdAt DESC LIMIT ?").all(userId, limit);
-}
-
-export function createSurvey(data: { userId: number; fatigue: number; pain: number; sleep: number; trainingDone: number; note?: string }) {
+export function createDailyPlan(data: {
+  userId: number;
+  injuryId?: number;
+  date: string;
+  planJson: string;
+}) {
+  // Delete existing plan for the date
+  db.prepare("DELETE FROM daily_plans WHERE userId = ? AND date = ?").run(data.userId, data.date);
+  
   const stmt = db.prepare(`
-    INSERT INTO surveys (userId, fatigue, pain, sleep, trainingDone, note)
-    VALUES (@userId, @fatigue, @pain, @sleep, @trainingDone, @note)
+    INSERT INTO daily_plans (userId, injuryId, date, planJson)
+    VALUES (@userId, @injuryId, @date, @planJson)
   `);
   const result = stmt.run(data);
   return result.lastInsertRowid;
+}
+
+// Checklist functions
+export function getChecklistItems(planId: number) {
+  return db.prepare("SELECT * FROM checklist_items WHERE planId = ? ORDER BY id").all(planId);
+}
+
+export function createChecklistItem(data: {
+  planId: number;
+  category: string;
+  title: string;
+  details?: string;
+}) {
+  const stmt = db.prepare(`
+    INSERT INTO checklist_items (planId, category, title, details)
+    VALUES (@planId, @category, @title, @details)
+  `);
+  const result = stmt.run(data);
+  return result.lastInsertRowid;
+}
+
+export function updateChecklistItem(id: number, data: {
+  completed?: number;
+  difficulty?: string;
+  painChange?: string;
+}) {
+  const fields: string[] = [];
+  const values: any[] = [];
+  
+  if (data.completed !== undefined) { fields.push("completed = ?"); values.push(data.completed); }
+  if (data.difficulty !== undefined) { fields.push("difficulty = ?"); values.push(data.difficulty); }
+  if (data.painChange !== undefined) { fields.push("painChange = ?"); values.push(data.painChange); }
+  
+  if (fields.length === 0) return;
+  
+  values.push(id);
+  const stmt = db.prepare(`UPDATE checklist_items SET ${fields.join(", ")} WHERE id = ?`);
+  stmt.run(...values);
+}
+
+// Daily Diary functions
+export function getDailyDiary(userId: number, date: string) {
+  return db.prepare("SELECT * FROM daily_diary WHERE userId = ? AND date = ?").get(userId, date);
+}
+
+export function getDiaryEntries(userId: number, days: number = 7) {
+  return db.prepare(`
+    SELECT * FROM daily_diary 
+    WHERE userId = ? 
+    ORDER BY date DESC 
+    LIMIT ?
+  `).all(userId, days);
+}
+
+export function saveDailyDiary(data: {
+  userId: number;
+  injuryId?: number;
+  date: string;
+  pain: number;
+  fatigue: number;
+  sleep: number;
+  trained: number;
+  memo?: string;
+}) {
+  const existing = getDailyDiary(data.userId, data.date);
+  
+  if (existing) {
+    const stmt = db.prepare(`
+      UPDATE daily_diary 
+      SET pain = @pain, fatigue = @fatigue, sleep = @sleep, trained = @trained, memo = @memo
+      WHERE userId = @userId AND date = @date
+    `);
+    stmt.run(data);
+  } else {
+    const stmt = db.prepare(`
+      INSERT INTO daily_diary (userId, injuryId, date, pain, fatigue, sleep, trained, memo)
+      VALUES (@userId, @injuryId, @date, @pain, @fatigue, @sleep, @trained, @memo)
+    `);
+    stmt.run(data);
+  }
+}
+
+// Weekly Recap functions
+export function getWeeklyRecap(userId: number, weekStartDate: string) {
+  return db.prepare("SELECT * FROM weekly_recaps WHERE userId = ? AND weekStartDate = ?").get(userId, weekStartDate);
+}
+
+export function saveWeeklyRecap(data: {
+  userId: number;
+  injuryId?: number;
+  weekStartDate: string;
+  recapText: string;
+}) {
+  const existing = getWeeklyRecap(data.userId, data.weekStartDate);
+  
+  if (existing) {
+    const stmt = db.prepare(`
+      UPDATE weekly_recaps SET recapText = @recapText WHERE userId = @userId AND weekStartDate = @weekStartDate
+    `);
+    stmt.run(data);
+  } else {
+    const stmt = db.prepare(`
+      INSERT INTO weekly_recaps (userId, injuryId, weekStartDate, recapText)
+      VALUES (@userId, @injuryId, @weekStartDate, @recapText)
+    `);
+    stmt.run(data);
+  }
+}
+
+// Calendar helper
+export function getCalendarData(userId: number, year: number, month: number) {
+  const startDate = `${year}-${String(month).padStart(2, '0')}-01`;
+  const endDate = `${year}-${String(month + 1).padStart(2, '0')}-01`;
+  
+  const plans = db.prepare(`
+    SELECT date, 
+           (SELECT COUNT(*) FROM checklist_items ci WHERE ci.planId = dp.id AND ci.completed = 1) as completedCount,
+           (SELECT COUNT(*) FROM checklist_items ci WHERE ci.planId = dp.id) as totalCount
+    FROM daily_plans dp
+    WHERE userId = ? AND date >= ? AND date < ?
+  `).all(userId, startDate, endDate) as any[];
+  
+  return plans;
+}
+
+// Streak counter
+export function getStreak(userId: number) {
+  const diaries = db.prepare(`
+    SELECT date FROM daily_diary 
+    WHERE userId = ? 
+    ORDER BY date DESC
+  `).all(userId) as any[];
+  
+  if (diaries.length === 0) return 0;
+  
+  let streak = 0;
+  const today = new Date();
+  today.setHours(0, 0, 0, 0);
+  
+  for (let i = 0; i < diaries.length; i++) {
+    const diaryDate = new Date(diaries[i].date);
+    const expectedDate = new Date(today);
+    expectedDate.setDate(expectedDate.getDate() - i);
+    
+    if (diaryDate.toISOString().split('T')[0] === expectedDate.toISOString().split('T')[0]) {
+      streak++;
+    } else {
+      break;
+    }
+  }
+  
+  return streak;
+}
+
+// Seed demo data
+export function seedDemoData() {
+  const existingUser = getUserByEmail("demo@biomotion.ai");
+  if (existingUser) return;
+  
+  // Create demo user
+  const userId = createUser("demo@biomotion.ai") as number;
+  updateUser(userId, {
+    name: "Demo User",
+    age: 28,
+    height: "175",
+    weight: "70",
+    sport: "Running",
+    goal: "Return to marathon training",
+    injuryStartDate: "2024-12-01"
+  });
+  
+  // Create demo injury
+  createInjury({
+    userId,
+    bodyPart: "Knee",
+    side: "Left",
+    startDate: "2024-12-01",
+    duration: "2-4 weeks",
+    stage: "recovery",
+    pain: 4,
+    notes: "Mild discomfort during runs, slight swelling after activity"
+  });
+  
+  console.log("Demo data seeded successfully");
 }

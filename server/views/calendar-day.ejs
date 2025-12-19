@@ -1,0 +1,319 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+  <meta name="theme-color" content="#0F0F0F">
+  <title><%= formattedDate %> - BioMotion.AI</title>
+  <link rel="stylesheet" href="/css/styles.css">
+</head>
+<body>
+  <nav class="top-nav">
+    <div class="top-nav-content">
+      <div class="logo">Bio<span>Motion</span>.AI</div>
+      <div class="user-menu">
+        <span class="user-email"><%= user.email %></span>
+        <a href="/logout" class="logout-link">Logout</a>
+      </div>
+    </div>
+  </nav>
+
+  <main class="main-content">
+    <div class="disclaimer">
+      <svg class="disclaimer-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <circle cx="12" cy="12" r="10"></circle>
+        <line x1="12" y1="8" x2="12" y2="12"></line>
+        <line x1="12" y1="16" x2="12.01" y2="16"></line>
+      </svg>
+      <span class="disclaimer-text">This app provides general training and recovery support only. Not medical advice.</span>
+    </div>
+
+    <div class="flex items-center gap-2 mb-3">
+      <a href="/calendar" class="btn btn-secondary btn-sm">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <polyline points="15 18 9 12 15 6"></polyline>
+        </svg>
+      </a>
+      <h1 style="margin-bottom: 0; font-size: 18px;"><%= formattedDate %></h1>
+    </div>
+
+    <div class="section-tabs">
+      <button class="section-tab active" data-section="plan">Daily Plan</button>
+      <button class="section-tab" data-section="checklist">Checklist</button>
+      <button class="section-tab" data-section="diary">Diary</button>
+      <button class="section-tab" data-section="recap">Recap</button>
+    </div>
+
+    <div id="section-plan" class="section-content">
+      <% if (plan) { %>
+        <div class="card card-sm">
+          <h4>Workout Routine</h4>
+          <% plan.workout.forEach(function(item) { %>
+            <div class="checklist-item">
+              <div class="checklist-content">
+                <div class="checklist-title"><%= item.title %></div>
+                <div class="checklist-details"><%= item.details || '' %></div>
+              </div>
+            </div>
+          <% }); %>
+        </div>
+
+        <div class="card card-sm">
+          <h4>Recovery Routine</h4>
+          <% plan.recovery.forEach(function(item) { %>
+            <div class="checklist-item">
+              <div class="checklist-content">
+                <div class="checklist-title"><%= item.title %></div>
+                <div class="checklist-details"><%= item.details || '' %></div>
+              </div>
+            </div>
+          <% }); %>
+        </div>
+
+        <div class="card card-sm">
+          <h4>Nutrition Guide</h4>
+          <% plan.nutrition.forEach(function(item) { %>
+            <div class="checklist-item">
+              <div class="checklist-content">
+                <div class="checklist-title"><%= item.title %></div>
+                <div class="checklist-details"><%= item.details || '' %></div>
+              </div>
+            </div>
+          <% }); %>
+        </div>
+
+        <form action="/calendar/day/<%= date %>/regenerate" method="POST">
+          <button type="submit" class="btn btn-secondary btn-block">Regenerate Plan</button>
+        </form>
+      <% } else { %>
+        <div class="card">
+          <div class="empty-state">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" style="width:48px;height:48px;">
+              <path d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"/>
+            </svg>
+            <h3>No Plan Yet</h3>
+            <p>Generate a personalized plan based on your injury and recovery progress.</p>
+            <form action="/calendar/day/<%= date %>/generate" method="POST">
+              <button type="submit" class="btn btn-primary">Generate Plan</button>
+            </form>
+          </div>
+        </div>
+      <% } %>
+    </div>
+
+    <div id="section-checklist" class="section-content" style="display:none;">
+      <% if (checklistItems && checklistItems.length > 0) { %>
+        <form action="/calendar/day/<%= date %>/checklist" method="POST">
+          <% checklistItems.forEach(function(item) { %>
+            <div class="checklist-item">
+              <label class="checklist-checkbox <%= item.completed ? 'checked' : '' %>">
+                <input type="checkbox" name="completed_<%= item.id %>" <%= item.completed ? 'checked' : '' %> style="display:none;">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3">
+                  <polyline points="20 6 9 17 4 12"></polyline>
+                </svg>
+              </label>
+              <div class="checklist-content">
+                <div class="checklist-title"><%= item.title %></div>
+                <div class="checklist-details"><%= item.details || '' %></div>
+                <div class="checklist-options">
+                  <span class="checklist-option <%= item.difficulty === 'easy' ? 'selected' : '' %>" data-input="difficulty_<%= item.id %>" data-value="easy">Easy</span>
+                  <span class="checklist-option <%= item.difficulty === 'normal' ? 'selected' : '' %>" data-input="difficulty_<%= item.id %>" data-value="normal">Normal</span>
+                  <span class="checklist-option <%= item.difficulty === 'hard' ? 'selected' : '' %>" data-input="difficulty_<%= item.id %>" data-value="hard">Hard</span>
+                  <input type="hidden" name="difficulty_<%= item.id %>" value="<%= item.difficulty || '' %>">
+                </div>
+                <div class="checklist-options mt-1">
+                  <span class="checklist-option <%= item.painChange === 'lower' ? 'selected' : '' %>" data-input="pain_<%= item.id %>" data-value="lower">Less pain</span>
+                  <span class="checklist-option <%= item.painChange === 'same' ? 'selected' : '' %>" data-input="pain_<%= item.id %>" data-value="same">Same</span>
+                  <span class="checklist-option <%= item.painChange === 'higher' ? 'selected' : '' %>" data-input="pain_<%= item.id %>" data-value="higher">More pain</span>
+                  <input type="hidden" name="pain_<%= item.id %>" value="<%= item.painChange || '' %>">
+                </div>
+              </div>
+            </div>
+          <% }); %>
+          <button type="submit" class="btn btn-primary btn-block mt-2">Save Progress</button>
+        </form>
+      <% } else { %>
+        <div class="card">
+          <div class="empty-state">
+            <p>Generate a plan first to see your checklist items.</p>
+          </div>
+        </div>
+      <% } %>
+    </div>
+
+    <div id="section-diary" class="section-content" style="display:none;">
+      <form action="/calendar/day/<%= date %>/diary" method="POST">
+        <div class="card">
+          <div class="form-group">
+            <label class="form-label">Pain Level (0-10)</label>
+            <div class="range-container">
+              <input type="range" name="pain" class="range-slider" min="0" max="10" value="<%= diary ? diary.pain : 5 %>" id="diary-pain">
+              <span class="range-value" id="diary-pain-value"><%= diary ? diary.pain : 5 %></span>
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label">Fatigue Level (0-10)</label>
+            <div class="range-container">
+              <input type="range" name="fatigue" class="range-slider" min="0" max="10" value="<%= diary ? diary.fatigue : 5 %>" id="diary-fatigue">
+              <span class="range-value" id="diary-fatigue-value"><%= diary ? diary.fatigue : 5 %></span>
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label">Sleep Quality (0-10)</label>
+            <div class="range-container">
+              <input type="range" name="sleep" class="range-slider" min="0" max="10" value="<%= diary ? diary.sleep : 5 %>" id="diary-sleep">
+              <span class="range-value" id="diary-sleep-value"><%= diary ? diary.sleep : 5 %></span>
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label">Did you train today?</label>
+            <div class="toggle-group">
+              <button type="button" class="toggle-btn trained-btn <%= diary && diary.trained ? 'active' : '' %>" data-value="1">Yes</button>
+              <button type="button" class="toggle-btn trained-btn <%= !diary || !diary.trained ? 'active' : '' %>" data-value="0">No</button>
+            </div>
+            <input type="hidden" name="trained" id="trained-input" value="<%= diary ? diary.trained : 0 %>">
+          </div>
+
+          <div class="form-group">
+            <label class="form-label">Notes</label>
+            <textarea name="memo" class="form-control" placeholder="How did you feel today?"><%= diary && diary.memo ? diary.memo : '' %></textarea>
+          </div>
+        </div>
+
+        <button type="submit" class="btn btn-primary btn-block btn-lg">Save Diary</button>
+      </form>
+    </div>
+
+    <div id="section-recap" class="section-content" style="display:none;">
+      <% if (weeklyRecap) { %>
+        <div class="ai-card">
+          <h4>
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon>
+            </svg>
+            Weekly Summary
+          </h4>
+          <div class="ai-content">
+            <p><%= weeklyRecap.recapText %></p>
+          </div>
+        </div>
+      <% } else { %>
+        <div class="card">
+          <div class="empty-state">
+            <h3>No Recap Yet</h3>
+            <p>Complete a few diary entries to generate a weekly recap.</p>
+            <form action="/calendar/day/<%= date %>/recap" method="POST">
+              <button type="submit" class="btn btn-primary">Generate Recap</button>
+            </form>
+          </div>
+        </div>
+      <% } %>
+
+      <% if (highPainWarning) { %>
+      <div class="alert alert-warning mt-2">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <circle cx="12" cy="12" r="10"></circle>
+          <line x1="12" y1="8" x2="12" y2="12"></line>
+          <line x1="12" y1="16" x2="12.01" y2="16"></line>
+        </svg>
+        <span>Your pain levels have been consistently high. Consider consulting a qualified professional for personalized guidance.</span>
+      </div>
+      <% } %>
+    </div>
+  </main>
+
+  <nav class="bottom-nav">
+    <div class="bottom-nav-items">
+      <a href="/home" class="nav-item">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path>
+          <polyline points="9 22 9 12 15 12 15 22"></polyline>
+        </svg>
+        <span>Home</span>
+      </a>
+      <a href="/search" class="nav-item">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="11" cy="11" r="8"></circle>
+          <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+        </svg>
+        <span>Search</span>
+      </a>
+      <a href="/survey" class="nav-item add-btn">
+        <div class="add-icon">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="12" y1="5" x2="12" y2="19"></line>
+            <line x1="5" y1="12" x2="19" y2="12"></line>
+          </svg>
+        </div>
+      </a>
+      <a href="/calendar" class="nav-item active">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect>
+          <line x1="16" y1="2" x2="16" y2="6"></line>
+          <line x1="8" y1="2" x2="8" y2="6"></line>
+          <line x1="3" y1="10" x2="21" y2="10"></line>
+        </svg>
+        <span>Calendar</span>
+      </a>
+      <a href="/profile" class="nav-item">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
+          <circle cx="12" cy="7" r="4"></circle>
+        </svg>
+        <span>Profile</span>
+      </a>
+    </div>
+  </nav>
+
+  <script>
+    document.querySelectorAll('.section-tab').forEach(tab => {
+      tab.addEventListener('click', function() {
+        document.querySelectorAll('.section-tab').forEach(t => t.classList.remove('active'));
+        document.querySelectorAll('.section-content').forEach(c => c.style.display = 'none');
+        this.classList.add('active');
+        document.getElementById('section-' + this.dataset.section).style.display = 'block';
+      });
+    });
+
+    ['pain', 'fatigue', 'sleep'].forEach(name => {
+      const slider = document.getElementById('diary-' + name);
+      const value = document.getElementById('diary-' + name + '-value');
+      if (slider && value) {
+        slider.addEventListener('input', function() {
+          const val = parseInt(this.value);
+          value.textContent = val;
+          value.className = 'range-value ' + (val <= 3 ? 'low' : val <= 6 ? 'medium' : 'high');
+        });
+      }
+    });
+
+    document.querySelectorAll('.trained-btn').forEach(btn => {
+      btn.addEventListener('click', function() {
+        document.querySelectorAll('.trained-btn').forEach(b => b.classList.remove('active'));
+        this.classList.add('active');
+        document.getElementById('trained-input').value = this.dataset.value;
+      });
+    });
+
+    document.querySelectorAll('.checklist-option').forEach(opt => {
+      opt.addEventListener('click', function() {
+        const inputName = this.dataset.input;
+        this.parentElement.querySelectorAll('.checklist-option').forEach(o => o.classList.remove('selected'));
+        this.classList.add('selected');
+        document.querySelector('input[name="' + inputName + '"]').value = this.dataset.value;
+      });
+    });
+
+    document.querySelectorAll('.checklist-checkbox').forEach(cb => {
+      cb.addEventListener('click', function() {
+        this.classList.toggle('checked');
+        const input = this.querySelector('input');
+        input.checked = this.classList.contains('checked');
+      });
+    });
+  </script>
+</body>
+</html>

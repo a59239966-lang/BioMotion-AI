@@ -2,56 +2,88 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title><%= typeof title !== 'undefined' ? title + ' - ' : '' %>BioMotion.AI</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+  <meta name="theme-color" content="#0F0F0F">
+  <title><%= typeof pageTitle !== 'undefined' ? pageTitle + ' - BioMotion.AI' : 'BioMotion.AI' %></title>
   <link rel="stylesheet" href="/css/styles.css">
 </head>
 <body>
   <% if (typeof user !== 'undefined' && user) { %>
-  <header class="header">
-    <div class="container">
-      <div class="header-content">
-        <a href="/dashboard" class="logo">BioMotion<span>.AI</span></a>
-        <nav class="nav">
-          <a href="/dashboard" class="<%= typeof page !== 'undefined' && page === 'dashboard' ? 'active' : '' %>">Dashboard</a>
-          <a href="/injuries/new" class="<%= typeof page !== 'undefined' && page === 'add-injury' ? 'active' : '' %>">Add Injury</a>
-          <a href="/surveys/new" class="<%= typeof page !== 'undefined' && page === 'add-survey' ? 'active' : '' %>">Add Survey</a>
-          <a href="/history" class="<%= typeof page !== 'undefined' && page === 'history' ? 'active' : '' %>">History</a>
-        </nav>
-        <div class="user-info">
-          <span><%= user.name %></span>
-          <a href="/logout" class="logout-btn">Logout</a>
-        </div>
+  <nav class="top-nav">
+    <div class="top-nav-content">
+      <div class="logo">Bio<span>Motion</span>.AI</div>
+      <div class="user-menu">
+        <span class="user-email"><%= user.email %></span>
+        <a href="/logout" class="logout-link">Logout</a>
       </div>
     </div>
-  </header>
+  </nav>
   <% } %>
 
-  <main>
+  <main class="main-content">
     <div class="disclaimer">
-      <span class="disclaimer-icon">&#9888;</span>
-      <span class="disclaimer-text">This app provides general information and is not medical advice. Always consult a healthcare professional for injuries.</span>
+      <svg class="disclaimer-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <circle cx="12" cy="12" r="10"></circle>
+        <line x1="12" y1="8" x2="12" y2="12"></line>
+        <line x1="12" y1="16" x2="12.01" y2="16"></line>
+      </svg>
+      <span class="disclaimer-text">This app provides general training and recovery support only. Not medical advice. Consult a professional for health concerns.</span>
     </div>
 
     <% if (typeof success !== 'undefined' && success) { %>
-    <div class="container">
-      <div class="alert alert-success"><%= success %></div>
-    </div>
+    <div class="alert alert-success"><%= success %></div>
     <% } %>
 
     <% if (typeof error !== 'undefined' && error) { %>
-    <div class="container">
-      <div class="alert alert-error"><%= error %></div>
-    </div>
+    <div class="alert alert-error"><%= error %></div>
     <% } %>
 
     <%- body %>
   </main>
 
-  <footer class="footer">
-    <div class="container">
-      <p>&copy; 2025 BioMotion.AI - General information for athletes. Not a medical tool.</p>
+  <% if (typeof user !== 'undefined' && user) { %>
+  <nav class="bottom-nav">
+    <div class="bottom-nav-items">
+      <a href="/home" class="nav-item <%= typeof activePage !== 'undefined' && activePage === 'home' ? 'active' : '' %>">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path>
+          <polyline points="9 22 9 12 15 12 15 22"></polyline>
+        </svg>
+        <span>Home</span>
+      </a>
+      <a href="/search" class="nav-item <%= typeof activePage !== 'undefined' && activePage === 'search' ? 'active' : '' %>">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="11" cy="11" r="8"></circle>
+          <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+        </svg>
+        <span>Search</span>
+      </a>
+      <a href="/survey" class="nav-item add-btn">
+        <div class="add-icon">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="12" y1="5" x2="12" y2="19"></line>
+            <line x1="5" y1="12" x2="19" y2="12"></line>
+          </svg>
+        </div>
+      </a>
+      <a href="/calendar" class="nav-item <%= typeof activePage !== 'undefined' && activePage === 'calendar' ? 'active' : '' %>">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect>
+          <line x1="16" y1="2" x2="16" y2="6"></line>
+          <line x1="8" y1="2" x2="8" y2="6"></line>
+          <line x1="3" y1="10" x2="21" y2="10"></line>
+        </svg>
+        <span>Calendar</span>
+      </a>
+      <a href="/profile" class="nav-item <%= typeof activePage !== 'undefined' && activePage === 'profile' ? 'active' : '' %>">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
+          <circle cx="12" cy="7" r="4"></circle>
+        </svg>
+        <span>Profile</span>
+      </a>
     </div>
-  </footer>
+  </nav>
+  <% } %>
 </body>
 </html>

@@ -1,60 +1,40 @@
 <!DOCTYPE html>
-<html lang="<%= locale %>">
+<html lang="en">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>BioMotion.AI</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+  <meta name="theme-color" content="#0F0F0F">
+  <title>BioMotion.AI - Recovery Tracking for Athletes</title>
   <link rel="stylesheet" href="/css/styles.css">
 </head>
 <body>
-  <div class="language-toggle">
-    <% Object.entries(locales).forEach(([code, name]) => { %>
-      <a href="/language/<%= code %>" class="lang-btn <%= locale === code ? 'active' : '' %>"><%= name %></a>
-    <% }); %>
-  </div>
-
-  <main>
-    <div class="disclaimer">
-      <span class="disclaimer-icon">&#9888;</span>
-      <span class="disclaimer-text"><%= t('common.disclaimer') %></span>
-    </div>
-
-    <div class="hero">
-      <h1><%= t('landing.title') %><span style="color: #0D9488;">.AI</span></h1>
-      <p><%= t('landing.tagline') %></p>
+  <div class="login-container">
+    <div class="login-card card">
+      <div class="login-logo">Bio<span>Motion</span>.AI</div>
       
-      <div class="card" style="text-align: left; max-width: 600px; margin: 0 auto 32px;">
-        <h3 style="margin-bottom: 16px;"><%= t('landing.whatWeOffer') %></h3>
-        <ul style="list-style: none; padding: 0;">
-          <li style="padding: 8px 0; display: flex; align-items: center; gap: 12px;">
-            <span style="color: #10B981; font-size: 20px;">&#10003;</span>
-            <span><%= t('landing.feature1') %></span>
-          </li>
-          <li style="padding: 8px 0; display: flex; align-items: center; gap: 12px;">
-            <span style="color: #10B981; font-size: 20px;">&#10003;</span>
-            <span><%= t('landing.feature2') %></span>
-          </li>
-          <li style="padding: 8px 0; display: flex; align-items: center; gap: 12px;">
-            <span style="color: #10B981; font-size: 20px;">&#10003;</span>
-            <span><%= t('landing.feature3') %></span>
-          </li>
-          <li style="padding: 8px 0; display: flex; align-items: center; gap: 12px;">
-            <span style="color: #10B981; font-size: 20px;">&#10003;</span>
-            <span><%= t('landing.feature4') %></span>
-          </li>
-        </ul>
+      <div class="disclaimer mb-3">
+        <svg class="disclaimer-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <circle cx="12" cy="12" r="10"></circle>
+          <line x1="12" y1="8" x2="12" y2="12"></line>
+          <line x1="12" y1="16" x2="12.01" y2="16"></line>
+        </svg>
+        <span class="disclaimer-text">General training and recovery support only. Not medical advice.</span>
       </div>
 
-      <a href="/signup" class="btn btn-primary btn-lg"><%= t('landing.getStarted') %></a>
-    </div>
-  </main>
+      <% if (typeof error !== 'undefined' && error) { %>
+      <div class="alert alert-error"><%= error %></div>
+      <% } %>
 
-  <footer class="footer">
-    <div class="container">
-      <p style="text-align: center; color: #6B7280; font-size: 14px;">
-        <%= t('common.footer') %>
-      </p>
+      <form action="/" method="POST">
+        <div class="form-group">
+          <label class="form-label">Email</label>
+          <input type="email" name="email" class="form-control" placeholder="you@example.com" required>
+          <p class="form-hint">Enter your email to login or create an account</p>
+        </div>
+
+        <button type="submit" class="btn btn-primary btn-block btn-lg">Continue</button>
+      </form>
     </div>
-  </footer>
+  </div>
 </body>
 </html>

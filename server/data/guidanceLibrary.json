@@ -34,6 +34,7 @@
         "url": "https://www.youtube.com/watch?v=5h-V1e-_L0k"
       }
     ],
+    "nutritionKeywords": ["collagen", "omega-3", "vitamin C", "protein", "turmeric", "gelatin"],
     "safetyNotes": "If you experience locking, giving way, significant swelling, or inability to bear weight, please consult a healthcare professional promptly. This guidance is for general awareness only."
   },
   "Shoulder": {
@@ -71,6 +72,7 @@
         "url": "https://www.youtube.com/watch?v=Ri4qOjtvMDM"
       }
     ],
+    "nutritionKeywords": ["protein", "omega-3", "vitamin D", "calcium", "magnesium", "zinc"],
     "safetyNotes": "Seek professional evaluation if you experience shoulder weakness, numbness, or pain that wakes you at night. This information is for educational purposes only."
   },
   "Ankle": {
@@ -108,6 +110,7 @@
         "url": "https://www.youtube.com/watch?v=PB-Ykg0x8xI"
       }
     ],
+    "nutritionKeywords": ["collagen", "vitamin C", "protein", "bromelain", "quercetin"],
     "safetyNotes": "If you cannot bear weight, notice significant bruising, or have persistent instability after several weeks, please see a healthcare professional. This is general guidance only."
   },
   "Back": {
@@ -145,6 +148,7 @@
         "url": "https://www.youtube.com/watch?v=2_e4I-brfqs"
       }
     ],
+    "nutritionKeywords": ["vitamin D", "magnesium", "calcium", "omega-3", "B vitamins", "anti-inflammatory foods"],
     "safetyNotes": "Seek immediate medical attention if you experience numbness in the groin area, loss of bladder or bowel control, or severe progressive weakness. This guidance is educational only."
   },
   "Hamstring": {
@@ -182,6 +186,7 @@
         "url": "https://www.youtube.com/watch?v=gZSNQhOGxck"
       }
     ],
+    "nutritionKeywords": ["protein", "leucine", "creatine", "omega-3", "vitamin C", "iron"],
     "safetyNotes": "If you heard a pop at the time of injury, have significant bruising, or cannot walk without limping after several days, please consult a healthcare provider. This is general information only."
   },
   "Hip": {
@@ -219,6 +224,7 @@
         "url": "https://www.youtube.com/watch?v=sFv4vM4D4JY"
       }
     ],
+    "nutritionKeywords": ["glucosamine", "chondroitin", "omega-3", "vitamin D", "collagen", "calcium"],
     "safetyNotes": "If you experience groin pain that persists with rest, significant limitation in hip movement, or pain at night, please see a healthcare professional. This information is for general awareness only."
   },
   "Calf": {
@@ -256,6 +262,7 @@
         "url": "https://www.youtube.com/watch?v=F7WQZz-e9NI"
       }
     ],
+    "nutritionKeywords": ["protein", "potassium", "magnesium", "sodium", "electrolytes", "B vitamins"],
     "safetyNotes": "If you felt a sudden pop, have significant swelling, or cannot push off on the affected leg, please see a healthcare professional. This guidance is for educational purposes only."
   },
   "Elbow": {
@@ -293,6 +300,7 @@
         "url": "https://www.youtube.com/watch?v=pLPCnVpjt0M"
       }
     ],
+    "nutritionKeywords": ["collagen", "vitamin C", "omega-3", "protein", "bromelain", "ginger"],
     "safetyNotes": "If you have significant swelling, inability to straighten the elbow, or numbness/tingling in the hand, please consult a healthcare professional. This is general guidance only."
   },
   "Wrist": {
@@ -330,6 +338,7 @@
         "url": "https://www.youtube.com/watch?v=CLjtSyuE11I"
       }
     ],
+    "nutritionKeywords": ["calcium", "vitamin D", "vitamin K", "collagen", "protein", "magnesium"],
     "safetyNotes": "If you have significant swelling, deformity, or inability to move the wrist after injury, please seek medical evaluation. Persistent pain in the snuffbox area (thumb side) after a fall needs assessment. This is general information only."
   },
   "Other": {
@@ -363,6 +372,7 @@
         "url": "https://www.youtube.com/watch?v=9P1GeFqJMR8"
       }
     ],
+    "nutritionKeywords": ["protein", "omega-3", "vitamin C", "vitamin D", "zinc", "antioxidants"],
     "safetyNotes": "If you have any concerns about your injury, difficulty with daily activities, or symptoms that are not improving, please consult a healthcare professional. This app provides general information only and is not a substitute for professional medical advice."
   }
 }

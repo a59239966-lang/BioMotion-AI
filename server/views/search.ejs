@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+  <meta name="theme-color" content="#0F0F0F">
+  <title>Search - BioMotion.AI</title>
+  <link rel="stylesheet" href="/css/styles.css">
+</head>
+<body>
+  <nav class="top-nav">
+    <div class="top-nav-content">
+      <div class="logo">Bio<span>Motion</span>.AI</div>
+      <div class="user-menu">
+        <span class="user-email"><%= user.email %></span>
+        <a href="/logout" class="logout-link">Logout</a>
+      </div>
+    </div>
+  </nav>
+
+  <main class="main-content">
+    <div class="disclaimer">
+      <svg class="disclaimer-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <circle cx="12" cy="12" r="10"></circle>
+        <line x1="12" y1="8" x2="12" y2="12"></line>
+        <line x1="12" y1="16" x2="12.01" y2="16"></line>
+      </svg>
+      <span class="disclaimer-text">This app provides general training and recovery support only. Not medical advice.</span>
+    </div>
+
+    <h1>Search</h1>
+    
+    <div class="card mb-3">
+      <h4>AI Information Search</h4>
+      <p class="text-muted mb-2" style="font-size: 13px;">Search for general information about recovery topics.</p>
+      <form action="/search/ai" method="POST">
+        <div class="search-container">
+          <input type="text" name="query" class="form-control search-input" placeholder="e.g. knee strengthening exercises" value="<%= searchQuery || '' %>">
+          <button type="submit" class="btn btn-primary">Search</button>
+        </div>
+      </form>
+      
+      <% if (aiResult) { %>
+      <div class="ai-card mt-2">
+        <div class="ai-content">
+          <p><%= aiResult %></p>
+        </div>
+      </div>
+      <% } %>
+
+      <% if (aiError) { %>
+      <div class="alert alert-warning mt-2">
+        <span><%= aiError %></span>
+      </div>
+      <% } %>
+    </div>
+
+    <p class="section-title">Curated Recovery Library</p>
+    
+    <% if (selectedBodyPart && guidance) { %>
+      <a href="/search" class="btn btn-secondary btn-sm mb-2">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <polyline points="15 18 9 12 15 6"></polyline>
+        </svg>
+        Back to all
+      </a>
+
+      <div class="card">
+        <h3><%= selectedBodyPart %></h3>
+        <p class="text-muted" style="font-size: 14px; line-height: 1.6;"><%= guidance.overview %></p>
+      </div>
+
+      <% if (guidance.dos && guidance.dos.length > 0) { %>
+      <div class="card" style="background: rgba(34, 197, 94, 0.1); border-color: rgba(34, 197, 94, 0.3);">
+        <h4 style="color: var(--success);">Do's</h4>
+        <ul class="tips-list do">
+          <% guidance.dos.forEach(function(tip) { %>
+            <li><%= tip %></li>
+          <% }); %>
+        </ul>
+      </div>
+      <% } %>
+
+      <% if (guidance.donts && guidance.donts.length > 0) { %>
+      <div class="card" style="background: rgba(239, 68, 68, 0.1); border-color: rgba(239, 68, 68, 0.3);">
+        <h4 style="color: var(--danger);">Don'ts</h4>
+        <ul class="tips-list dont">
+          <% guidance.donts.forEach(function(tip) { %>
+            <li><%= tip %></li>
+          <% }); %>
+        </ul>
+      </div>
+      <% } %>
+
+      <% if (guidance.videos && guidance.videos.length > 0) { %>
+      <p class="section-title mt-3">Exercise Videos</p>
+      <div class="video-list">
+        <% guidance.videos.forEach(function(video) { %>
+          <a href="<%= video.url %>" target="_blank" rel="noopener" class="video-link">
+            <svg class="video-icon" width="24" height="24" viewBox="0 0 24 24" fill="currentColor">
+              <path d="M23.498 6.186a3.016 3.016 0 0 0-2.122-2.136C19.505 3.545 12 3.545 12 3.545s-7.505 0-9.377.505A3.017 3.017 0 0 0 .502 6.186C0 8.07 0 12 0 12s0 3.93.502 5.814a3.016 3.016 0 0 0 2.122 2.136c1.871.505 9.376.505 9.376.505s7.505 0 9.377-.505a3.015 3.015 0 0 0 2.122-2.136C24 15.93 24 12 24 12s0-3.93-.502-5.814zM9.545 15.568V8.432L15.818 12l-6.273 3.568z"/>
+            </svg>
+            <span class="video-title"><%= video.title %></span>
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="color: var(--text-muted); flex-shrink:0;">
+              <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"></path>
+              <polyline points="15 3 21 3 21 9"></polyline>
+              <line x1="10" y1="14" x2="21" y2="3"></line>
+            </svg>
+          </a>
+        <% }); %>
+      </div>
+      <% } %>
+
+      <% if (guidance.nutritionKeywords && guidance.nutritionKeywords.length > 0) { %>
+      <p class="section-title mt-3">Nutrition Keywords</p>
+      <div class="card">
+        <div class="option-group">
+          <% guidance.nutritionKeywords.forEach(function(keyword) { %>
+            <span class="option-btn"><%= keyword %></span>
+          <% }); %>
+        </div>
+        <p class="text-muted mt-2" style="font-size: 12px;">Keywords for research only. Consult a professional for specific recommendations.</p>
+      </div>
+      <% } %>
+
+      <% if (guidance.safetyNotes) { %>
+      <div class="alert alert-warning mt-2">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="flex-shrink:0;">
+          <circle cx="12" cy="12" r="10"></circle>
+          <line x1="12" y1="8" x2="12" y2="12"></line>
+          <line x1="12" y1="16" x2="12.01" y2="16"></line>
+        </svg>
+        <span style="font-size: 13px;"><%= guidance.safetyNotes %></span>
+      </div>
+      <% } %>
+    <% } else { %>
+      <div class="library-grid">
+        <% Object.keys(bodyParts).forEach(function(part) { %>
+          <a href="/search?bodyPart=<%= encodeURIComponent(part) %>" class="library-card">
+            <div class="library-icon">
+              <% if (part === 'Knee') { %>&#129470;<% } 
+                 else if (part === 'Shoulder') { %>&#128170;<% }
+                 else if (part === 'Ankle') { %>&#129462;<% }
+                 else if (part === 'Back') { %>&#129471;<% }
+                 else if (part === 'Hamstring') { %>&#129469;<% }
+                 else if (part === 'Hip') { %>&#129472;<% }
+                 else if (part === 'Calf') { %>&#129461;<% }
+                 else if (part === 'Elbow') { %>&#128170;<% }
+                 else if (part === 'Wrist') { %>&#9995;<% }
+                 else { %>&#128680;<% } %>
+            </div>
+            <div class="library-content">
+              <h4><%= part %></h4>
+              <p><%= bodyParts[part].videos ? bodyParts[part].videos.length : 0 %> videos available</p>
+            </div>
+          </a>
+        <% }); %>
+      </div>
+    <% } %>
+  </main>
+
+  <nav class="bottom-nav">
+    <div class="bottom-nav-items">
+      <a href="/home" class="nav-item">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path>
+          <polyline points="9 22 9 12 15 12 15 22"></polyline>
+        </svg>
+        <span>Home</span>
+      </a>
+      <a href="/search" class="nav-item active">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="11" cy="11" r="8"></circle>
+          <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+        </svg>
+        <span>Search</span>
+      </a>
+      <a href="/survey" class="nav-item add-btn">
+        <div class="add-icon">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="12" y1="5" x2="12" y2="19"></line>
+            <line x1="5" y1="12" x2="19" y2="12"></line>
+          </svg>
+        </div>
+      </a>
+      <a href="/calendar" class="nav-item">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect>
+          <line x1="16" y1="2" x2="16" y2="6"></line>
+          <line x1="8" y1="2" x2="8" y2="6"></line>
+          <line x1="3" y1="10" x2="21" y2="10"></line>
+        </svg>
+        <span>Calendar</span>
+      </a>
+      <a href="/profile" class="nav-item">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
+          <circle cx="12" cy="7" r="4"></circle>
+        </svg>
+        <span>Profile</span>
+      </a>
+    </div>
+  </nav>
+</body>
+</html>

@@ -1,0 +1,160 @@
+Build a web app MVP called BioMotion.AI with a clean modern dark UI and a top navigation bar with 5 icons:
+Home, Search, Add, Calendar, Profile
+
+Tech stack
+Node.js, Express, SQLite, EJS server rendered pages, one CSS file
+No React
+
+Safety
+This app provides general training and recovery support only.
+It is not medical advice and not a diagnostic tool.
+Avoid words like diagnose, treat, prescribe.
+Show a disclaimer on every page.
+
+Navigation behavior
+Home
+Simple welcome and today summary cards, quick buttons to Calendar and Add survey
+
+Profile
+Editable fields that can be updated anytime by typing:
+Age
+Height
+Weight
+Injury start date
+Also show latest injury body part and current stage
+Allow continuous edits with a Save button
+Route
+GET /profile
+POST /profile
+
+Calendar
+This page integrates A, B, C, D in one place
+A Daily plan generation
+B Checklist execution
+C Recovery diary
+D Weekly recap
+
+Calendar overview
+GET /calendar
+Show month calendar with status badges per day:
+No plan, Planned, Completed
+Show streak count
+
+Calendar day page
+GET /calendar/day/:date
+Render four sections in order
+
+Section A AI daily plan
+Generate three groups for the date
+Workout routine
+Recovery routine
+Nutrition and food guide
+Each group has 2 to 4 checklist items
+User can confirm or regenerate
+Use rule based logic first
+Optional AI text polishing if OPENAI key exists
+Never give medical certainty
+If pain is high or worsening, recommend consulting a qualified professional
+
+Section B Checklist
+Each item has
+checkbox complete
+difficulty selection easy, normal, hard
+pain change selection lower, same, higher
+Store completion and selections in database
+
+Section C Recovery diary
+Daily form fields
+Pain 0 to 10
+Fatigue 0 to 10
+Sleep 0 to 10
+Training done yes or no
+Free memo
+Save and edit for the same date
+
+Section D Weekly recap
+GET /calendar or GET /recap
+Generate a recap for the last 7 days:
+patterns
+when it got worse
+what to adjust next week
+No diagnosis, no treatment claims
+If pain stays high, recommend professional help
+Save recap text and show it
+
+Add button
+This must restart the initial injury survey at any time to add a new injury
+After completion, it creates a new injury record and becomes the active injury context for plans
+Routes
+GET /survey
+POST /survey
+
+Initial injury survey fields
+Body part dropdown
+Side optional
+Injury start date
+Duration dropdown
+Pain level 0 to 10
+Current stage acute, recovery, return to sport
+Notes
+
+Search button
+This is a Browse and Search section for injury related resources
+Two parts
+
+Part 1 Curated library
+Use a local JSON file guidanceLibrary.json
+For each body part include
+prevention tips
+recovery exercise YouTube links 3 to 6
+nutrition or supplement keyword suggestions, keywords only, no dosing
+safety notes
+Show cards and filter by body part
+
+Part 2 AI info search
+User types a keyword and presses Search
+The app calls an AI text API if key exists
+The AI returns general information only, no medical advice, no dosage
+If no key exists, show a placeholder message
+Always remind the user to consult professionals for medical concerns
+
+Data storage
+Use SQLite tables
+
+users
+id, name, email, age, height, weight, sport, goal, injuryStartDate, createdAt
+
+injuries
+id, userId, bodyPart, side, startDate, duration, stage, pain, notes, createdAt, isActive
+
+daily_plans
+id, userId, injuryId, date, planJson, createdAt
+
+checklist_items
+id, planId, category, title, details, completed, difficulty, painChange
+
+daily_diary
+id, userId, injuryId, date, pain, fatigue, sleep, trained, memo, createdAt
+
+weekly_recaps
+id, userId, injuryId, weekStartDate, recapText, createdAt
+
+Auth
+Simple email login for MVP
+Use express session to store userId
+If new email, create user then go to /survey
+If existing, go to /calendar
+
+UI design requirements
+Dark mode, card based layout, mobile friendly
+Top nav fixed at top with icon style buttons and active state
+Use consistent spacing, typography, and buttons
+Create a single CSS file with variables for colors, radius, spacing
+Make it look polished and modern
+
+Output
+Generate full working project code with folder structure
+Include package.json scripts
+Include instructions for running on Replit
+Include sample guidanceLibrary.json with at least 8 body parts and YouTube links placeholders
+Include seed data for a demo user and one demo injury

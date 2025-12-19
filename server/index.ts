@@ -4,26 +4,43 @@ import cookieParser from "cookie-parser";
 import path from "path";
 import fs from "fs";
 import OpenAI from "openai";
-import { initDatabase, getUser, getUserByEmail, createUser, getInjuries, getInjury, createInjury, getSurveys, getLatestSurveys, createSurvey, updateUserLanguage } from "./db";
-import { createTranslator, supportedLocales, localeNames } from "./i18n";
+import {
+  initDatabase,
+  getUser,
+  getUserByEmail,
+  createUser,
+  updateUser,
+  getInjuries,
+  getInjury,
+  createInjury,
+  getActiveInjury,
+  getDailyPlan,
+  createDailyPlan,
+  getChecklistItems,
+  createChecklistItem,
+  updateChecklistItem,
+  getDailyDiary,
+  getDiaryEntries,
+  saveDailyDiary,
+  getWeeklyRecap,
+  saveWeeklyRecap,
+  getCalendarData,
+  getStreak,
+  seedDemoData
+} from "./db";
 
 const app = express();
 const PORT = 5000;
 
 initDatabase();
+seedDemoData();
 
-const guidanceLibraryPath = path.join(__dirname, "..", "server", "data", "guidanceLibrary.json");
+const guidanceLibraryPath = path.join(process.cwd(), "server", "data", "guidanceLibrary.json");
 let guidanceLibrary: Record<string, any> = {};
 try {
   guidanceLibrary = JSON.parse(fs.readFileSync(guidanceLibraryPath, "utf-8"));
 } catch (err) {
-  console.log("Note: Guidance library not found at build path, trying alternative...");
-  try {
-    const altPath = path.join(process.cwd(), "server", "data", "guidanceLibrary.json");
-    guidanceLibrary = JSON.parse(fs.readFileSync(altPath, "utf-8"));
-  } catch (err2) {
-    console.error("Could not load guidance library:", err2);
-  }
+  console.error("Could not load guidance library:", err);
 }
 
 const openai = new OpenAI({
@@ -49,119 +66,170 @@ app.use(session({
 declare module "express-session" {
   interface SessionData {
     userId?: number;
-    locale?: string;
   }
 }
 
-// Language middleware - set translation function for all views
-app.use((req, res, next) => {
-  // Priority: 1. Logged-in user preference, 2. Cookie, 3. Session, 4. Default 'en'
-  let locale = 'en';
-  
-  // First check cookie (persists across sessions for anonymous users)
-  if (req.cookies.locale && supportedLocales.includes(req.cookies.locale)) {
-    locale = req.cookies.locale;
-  }
-  
-  // If user is logged in, their database preference takes priority
-  if (req.session.userId) {
-    const user = getUser(req.session.userId) as any;
-    if (user && user.language && supportedLocales.includes(user.language)) {
-      locale = user.language;
-    }
-  }
-  
-  // Store in session for this request (but don't rely on it for persistence)
-  req.session.locale = locale;
-  
-  res.locals.locale = locale;
-  res.locals.t = createTranslator(locale);
-  res.locals.locales = localeNames;
-  next();
-});
-
 function requireAuth(req: express.Request, res: express.Response, next: express.NextFunction) {
   if (!req.session.userId) {
-    return res.redirect("/signup");
+    return res.redirect("/");
   }
   const user = getUser(req.session.userId);
   if (!user) {
     req.session.destroy(() => {});
-    return res.redirect("/signup");
+    return res.redirect("/");
   }
   res.locals.user = user;
   next();
 }
 
-app.get("/status", (req, res) => {
-  res.json({ status: "ok" });
-});
+// Helper: Get today's date as string
+function getTodayDate(): string {
+  return new Date().toISOString().split('T')[0];
+}
 
-// Language switch route
-app.get("/language/:locale", (req, res) => {
-  const locale = req.params.locale;
-  if (supportedLocales.includes(locale)) {
-    req.session.locale = locale;
-    // Set cookie with explicit path to cover entire site
-    res.cookie('locale', locale, { 
-      maxAge: 365 * 24 * 60 * 60 * 1000,
-      path: '/',
-      httpOnly: false
-    });
-    
-    // If user is logged in, save preference to database
-    if (req.session.userId) {
-      updateUserLanguage(req.session.userId, locale);
-    }
+// Helper: Get start of week
+function getWeekStartDate(date: Date): string {
+  const d = new Date(date);
+  const day = d.getDay();
+  const diff = d.getDate() - day;
+  d.setDate(diff);
+  return d.toISOString().split('T')[0];
+}
+
+// Helper: Generate month calendar
+function generateCalendarDays(year: number, month: number, calendarData: any[]) {
+  const days = [];
+  const firstDay = new Date(year, month - 1, 1);
+  const lastDay = new Date(year, month, 0);
+  const today = getTodayDate();
+  
+  // Previous month days
+  const startDay = firstDay.getDay();
+  const prevMonth = new Date(year, month - 1, 0);
+  for (let i = startDay - 1; i >= 0; i--) {
+    const day = prevMonth.getDate() - i;
+    const date = `${prevMonth.getFullYear()}-${String(prevMonth.getMonth() + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+    days.push({ day, date, isCurrentMonth: false, isToday: false, status: 'none' });
   }
   
-  // Redirect back to the referring page or home
-  const referer = req.get('Referer') || '/';
-  res.redirect(referer);
-});
+  // Current month days
+  for (let day = 1; day <= lastDay.getDate(); day++) {
+    const date = `${year}-${String(month).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+    const planData = calendarData.find(p => p.date === date);
+    let status = 'none';
+    if (planData) {
+      status = planData.completedCount === planData.totalCount && planData.totalCount > 0 ? 'completed' : 'planned';
+    }
+    days.push({ day, date, isCurrentMonth: true, isToday: date === today, status });
+  }
+  
+  // Next month days
+  const remainingDays = 42 - days.length;
+  for (let day = 1; day <= remainingDays; day++) {
+    const nextMonth = month === 12 ? 1 : month + 1;
+    const nextYear = month === 12 ? year + 1 : year;
+    const date = `${nextYear}-${String(nextMonth).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+    days.push({ day, date, isCurrentMonth: false, isToday: false, status: 'none' });
+  }
+  
+  return days;
+}
 
+// Helper: Generate rule-based daily plan
+function generateRuleBasedPlan(injury: any, diary: any) {
+  const bodyPart = injury?.bodyPart || 'General';
+  const stage = injury?.stage || 'recovery';
+  const pain = diary?.pain || injury?.pain || 5;
+  
+  const plans: any = {
+    workout: [],
+    recovery: [],
+    nutrition: []
+  };
+  
+  if (stage === 'acute' || pain >= 7) {
+    plans.workout = [
+      { title: 'Rest day', details: 'Focus on rest and gentle movement only' },
+      { title: 'Light walking', details: '10-15 minutes if comfortable' }
+    ];
+    plans.recovery = [
+      { title: 'Ice application', details: '15-20 minutes, 3-4 times today' },
+      { title: 'Elevation', details: 'Keep affected area elevated when resting' },
+      { title: 'Gentle mobility', details: 'Pain-free range of motion exercises' }
+    ];
+    plans.nutrition = [
+      { title: 'Stay hydrated', details: 'Aim for 8+ glasses of water' },
+      { title: 'Anti-inflammatory foods', details: 'Consider foods rich in omega-3s' }
+    ];
+  } else if (stage === 'recovery') {
+    plans.workout = [
+      { title: 'Low-impact exercise', details: '20-30 minutes of swimming, cycling, or walking' },
+      { title: 'Targeted strengthening', details: `Exercises for ${bodyPart} area` },
+      { title: 'Core activation', details: 'Gentle core exercises for stability' }
+    ];
+    plans.recovery = [
+      { title: 'Stretching routine', details: '10-15 minutes of targeted stretches' },
+      { title: 'Foam rolling', details: 'Focus on tight areas around the injury' },
+      { title: 'Heat or ice', details: 'Based on what feels better for you' }
+    ];
+    plans.nutrition = [
+      { title: 'Protein intake', details: 'Support tissue repair with adequate protein' },
+      { title: 'Colorful vegetables', details: 'Antioxidants for recovery support' },
+      { title: 'Adequate sleep', details: 'Aim for 7-9 hours tonight' }
+    ];
+  } else {
+    plans.workout = [
+      { title: 'Sport-specific training', details: 'Gradual return to your sport activities' },
+      { title: 'Strength training', details: 'Progressive loading for affected area' },
+      { title: 'Cardio session', details: 'Moderate intensity for 30-45 minutes' }
+    ];
+    plans.recovery = [
+      { title: 'Warm-up routine', details: 'Dynamic stretches before activity' },
+      { title: 'Cool-down stretches', details: 'Post-workout flexibility work' },
+      { title: 'Self-massage', details: 'Address any tight spots' }
+    ];
+    plans.nutrition = [
+      { title: 'Pre-workout fuel', details: 'Carbs and protein before training' },
+      { title: 'Recovery meal', details: 'Protein and carbs within 30 min post-workout' },
+      { title: 'Hydration check', details: 'Monitor urine color for hydration status' }
+    ];
+  }
+  
+  return plans;
+}
+
+// Routes
+
+// Login page
 app.get("/", (req, res) => {
   if (req.session.userId) {
-    return res.redirect("/dashboard");
+    return res.redirect("/home");
   }
-  res.render("index", { user: null });
+  res.render("index", { user: null, error: null });
 });
 
-app.get("/signup", (req, res) => {
-  if (req.session.userId) {
-    return res.redirect("/dashboard");
-  }
-  res.render("signup", { user: null, error: null });
-});
-
-app.post("/signup", (req, res) => {
-  const { name, email, height, weight, sport, sportCustom, goal } = req.body;
-
-  if (!name || !email) {
-    return res.render("signup", { user: null, error: res.locals.t('signup.required') });
-  }
-
-  // Handle custom sport - if "Other" is selected and custom is provided, use custom
-  let finalSport = sport;
-  if (sport === 'Other' && sportCustom && sportCustom.trim()) {
-    finalSport = sportCustom.trim();
+app.post("/", (req, res) => {
+  const { email } = req.body;
+  
+  if (!email || !email.includes('@')) {
+    return res.render("index", { user: null, error: "Please enter a valid email address." });
   }
 
   let user = getUserByEmail(email) as any;
   
   if (user) {
     req.session.userId = user.id;
-    return res.redirect("/dashboard");
+    return res.redirect("/calendar");
   }
 
+  // New user - create and go to survey
   try {
-    const language = req.session.locale || 'en';
-    const userId = createUser({ email, name, height, weight, sport: finalSport, goal, language });
+    const userId = createUser(email);
     req.session.userId = Number(userId);
-    res.redirect("/dashboard");
+    res.redirect("/survey");
   } catch (err) {
     console.error("Error creating user:", err);
-    res.render("signup", { user: null, error: "Failed to create profile. Please try again." });
+    res.render("index", { user: null, error: "Failed to create account. Please try again." });
   }
 });
 
@@ -171,206 +239,414 @@ app.get("/logout", (req, res) => {
   });
 });
 
-app.get("/dashboard", requireAuth, (req, res) => {
+// Home page
+app.get("/home", requireAuth, (req, res) => {
   const user = res.locals.user as any;
-  const injuries = getInjuries(user.id) as any[];
-  const surveys = getSurveys(user.id) as any[];
-  
-  const latestInjury = injuries[0] || null;
-  const latestSurvey = surveys[0] || null;
-  const recentSurveys = surveys.slice(0, 10);
+  const activeInjury = getActiveInjury(user.id) as any;
+  const todayDiary = getDailyDiary(user.id, getTodayDate()) as any;
+  const streak = getStreak(user.id);
 
-  res.render("dashboard", {
-    user,
-    page: "dashboard",
-    latestInjury,
-    latestSurvey,
-    recentSurveys
+  res.render("home", {
+    pageTitle: "Home",
+    activePage: "home",
+    activeInjury,
+    todayDiary,
+    streak
   });
 });
 
-app.get("/injuries/new", requireAuth, (req, res) => {
-  res.render("injuries-new", {
-    user: res.locals.user,
-    page: "add-injury"
+// Profile page
+app.get("/profile", requireAuth, (req, res) => {
+  const user = res.locals.user as any;
+  const activeInjury = getActiveInjury(user.id) as any;
+
+  res.render("profile", {
+    pageTitle: "Profile",
+    activePage: "profile",
+    activeInjury
   });
 });
 
-app.post("/injuries/new", requireAuth, (req, res) => {
+app.post("/profile", requireAuth, (req, res) => {
   const user = res.locals.user as any;
-  const { bodyPart, side, duration, startDate, pain, stage, notes } = req.body;
+  const { name, age, height, weight, sport, goal, injuryStartDate } = req.body;
+
+  updateUser(user.id, {
+    name: name || null,
+    age: age ? parseInt(age) : undefined,
+    height: height || null,
+    weight: weight || null,
+    sport: sport || null,
+    goal: goal || null,
+    injuryStartDate: injuryStartDate || null
+  });
+
+  res.redirect("/profile");
+});
+
+// Survey (Add Injury)
+app.get("/survey", requireAuth, (req, res) => {
+  res.render("survey", {
+    pageTitle: "Add Injury",
+    activePage: null
+  });
+});
+
+app.post("/survey", requireAuth, (req, res) => {
+  const user = res.locals.user as any;
+  const { bodyPart, side, startDate, duration, pain, stage, notes } = req.body;
 
   if (!bodyPart) {
-    return res.render("injuries-new", {
-      user,
-      page: "add-injury",
-      error: "Body part is required."
-    });
+    return res.redirect("/survey");
   }
 
   try {
-    const injuryId = createInjury({
+    createInjury({
       userId: user.id,
       bodyPart,
       side: side || null,
+      startDate: startDate || getTodayDate(),
       duration: duration || null,
-      startDate: startDate || null,
-      stage: stage || null,
-      pain: parseInt(pain) || 0,
+      stage: stage || 'recovery',
+      pain: parseInt(pain) || 5,
       notes: notes || null
     });
 
-    res.redirect(`/injuries/${injuryId}`);
+    res.redirect("/calendar");
   } catch (err) {
     console.error("Error creating injury:", err);
-    res.render("injuries-new", {
-      user,
-      page: "add-injury",
-      error: "Failed to log injury. Please try again."
-    });
+    res.redirect("/survey");
   }
 });
 
-app.get("/injuries/:id", requireAuth, (req, res) => {
+// Calendar overview
+app.get("/calendar", requireAuth, (req, res) => {
   const user = res.locals.user as any;
-  const injuryId = parseInt(req.params.id);
-  const injury = getInjury(injuryId, user.id) as any;
+  const now = new Date();
+  const year = parseInt(req.query.year as string) || now.getFullYear();
+  const month = parseInt(req.query.month as string) || now.getMonth() + 1;
+  
+  const calendarData = getCalendarData(user.id, year, month);
+  const calendarDays = generateCalendarDays(year, month, calendarData);
+  const streak = getStreak(user.id);
+  
+  const monthNames = ['January', 'February', 'March', 'April', 'May', 'June',
+    'July', 'August', 'September', 'October', 'November', 'December'];
+  
+  const weekStartDate = getWeekStartDate(now);
+  const weeklyRecap = getWeeklyRecap(user.id, weekStartDate) as any;
 
-  if (!injury) {
-    return res.redirect("/dashboard");
+  res.render("calendar", {
+    pageTitle: "Calendar",
+    activePage: "calendar",
+    year,
+    month,
+    monthName: monthNames[month - 1],
+    prevYear: month === 1 ? year - 1 : year,
+    prevMonth: month === 1 ? 12 : month - 1,
+    nextYear: month === 12 ? year + 1 : year,
+    nextMonth: month === 12 ? 1 : month + 1,
+    calendarDays,
+    streak,
+    weeklyRecap
+  });
+});
+
+// Calendar day page
+app.get("/calendar/day/:date", requireAuth, (req, res) => {
+  const user = res.locals.user as any;
+  const date = req.params.date;
+  const activeInjury = getActiveInjury(user.id) as any;
+  
+  const planRecord = getDailyPlan(user.id, date) as any;
+  let plan = null;
+  let checklistItems: any[] = [];
+  
+  if (planRecord) {
+    try {
+      plan = JSON.parse(planRecord.planJson);
+      checklistItems = getChecklistItems(planRecord.id) as any[];
+    } catch (e) {}
   }
+  
+  const diary = getDailyDiary(user.id, date) as any;
+  const weekStartDate = getWeekStartDate(new Date(date));
+  const weeklyRecap = getWeeklyRecap(user.id, weekStartDate) as any;
+  
+  // Check for high pain warning
+  const recentDiaries = getDiaryEntries(user.id, 7) as any[];
+  const avgPain = recentDiaries.length > 0 
+    ? recentDiaries.reduce((sum, d) => sum + d.pain, 0) / recentDiaries.length 
+    : 0;
+  const highPainWarning = avgPain >= 7;
 
-  const guidance = guidanceLibrary[injury.bodyPart] || guidanceLibrary["Other"];
+  const dateObj = new Date(date + 'T12:00:00');
+  const formattedDate = dateObj.toLocaleDateString('en-US', { 
+    weekday: 'long', 
+    year: 'numeric', 
+    month: 'long', 
+    day: 'numeric' 
+  });
 
-  res.render("injury-detail", {
-    user,
-    page: null,
-    injury,
-    guidance
+  res.render("calendar-day", {
+    pageTitle: formattedDate,
+    activePage: "calendar",
+    date,
+    formattedDate,
+    plan,
+    checklistItems,
+    diary,
+    weeklyRecap,
+    highPainWarning,
+    activeInjury
   });
 });
 
-app.get("/surveys/new", requireAuth, (req, res) => {
-  res.render("surveys-new", {
-    user: res.locals.user,
-    page: "add-survey"
-  });
-});
-
-app.post("/surveys/new", requireAuth, (req, res) => {
+// Generate plan
+app.post("/calendar/day/:date/generate", requireAuth, async (req, res) => {
   const user = res.locals.user as any;
-  const { fatigue, pain, sleep, trainingDone, note } = req.body;
-
-  try {
-    createSurvey({
-      userId: user.id,
-      fatigue: parseInt(fatigue) || 0,
-      pain: parseInt(pain) || 0,
-      sleep: parseInt(sleep) || 0,
-      trainingDone: trainingDone === "1" ? 1 : 0,
-      note: note || null
+  const date = req.params.date;
+  const activeInjury = getActiveInjury(user.id) as any;
+  const diary = getDailyDiary(user.id, date) as any;
+  
+  const plan = generateRuleBasedPlan(activeInjury, diary);
+  
+  // Store plan
+  const planId = createDailyPlan({
+    userId: user.id,
+    injuryId: activeInjury?.id,
+    date,
+    planJson: JSON.stringify(plan)
+  });
+  
+  // Create checklist items
+  ['workout', 'recovery', 'nutrition'].forEach(category => {
+    plan[category].forEach((item: any) => {
+      createChecklistItem({
+        planId: Number(planId),
+        category,
+        title: item.title,
+        details: item.details
+      });
     });
+  });
+  
+  res.redirect(`/calendar/day/${date}`);
+});
 
-    res.redirect("/dashboard");
-  } catch (err) {
-    console.error("Error creating survey:", err);
-    res.render("surveys-new", {
-      user,
-      page: "add-survey",
-      error: "Failed to submit survey. Please try again."
+// Regenerate plan
+app.post("/calendar/day/:date/regenerate", requireAuth, (req, res) => {
+  const user = res.locals.user as any;
+  const date = req.params.date;
+  const activeInjury = getActiveInjury(user.id) as any;
+  const diary = getDailyDiary(user.id, date) as any;
+  
+  const plan = generateRuleBasedPlan(activeInjury, diary);
+  
+  const planId = createDailyPlan({
+    userId: user.id,
+    injuryId: activeInjury?.id,
+    date,
+    planJson: JSON.stringify(plan)
+  });
+  
+  ['workout', 'recovery', 'nutrition'].forEach(category => {
+    plan[category].forEach((item: any) => {
+      createChecklistItem({
+        planId: Number(planId),
+        category,
+        title: item.title,
+        details: item.details
+      });
+    });
+  });
+  
+  res.redirect(`/calendar/day/${date}`);
+});
+
+// Update checklist
+app.post("/calendar/day/:date/checklist", requireAuth, (req, res) => {
+  const date = req.params.date;
+  
+  Object.keys(req.body).forEach(key => {
+    if (key.startsWith('completed_')) {
+      const id = parseInt(key.replace('completed_', ''));
+      updateChecklistItem(id, { completed: 1 });
+    }
+    if (key.startsWith('difficulty_') && req.body[key]) {
+      const id = parseInt(key.replace('difficulty_', ''));
+      updateChecklistItem(id, { difficulty: req.body[key] });
+    }
+    if (key.startsWith('pain_') && req.body[key]) {
+      const id = parseInt(key.replace('pain_', ''));
+      updateChecklistItem(id, { painChange: req.body[key] });
+    }
+  });
+  
+  res.redirect(`/calendar/day/${date}`);
+});
+
+// Save diary
+app.post("/calendar/day/:date/diary", requireAuth, (req, res) => {
+  const user = res.locals.user as any;
+  const date = req.params.date;
+  const activeInjury = getActiveInjury(user.id) as any;
+  const { pain, fatigue, sleep, trained, memo } = req.body;
+  
+  saveDailyDiary({
+    userId: user.id,
+    injuryId: activeInjury?.id,
+    date,
+    pain: parseInt(pain) || 5,
+    fatigue: parseInt(fatigue) || 5,
+    sleep: parseInt(sleep) || 5,
+    trained: parseInt(trained) || 0,
+    memo: memo || null
+  });
+  
+  res.redirect(`/calendar/day/${date}`);
+});
+
+// Generate weekly recap
+app.post("/calendar/day/:date/recap", requireAuth, async (req, res) => {
+  const user = res.locals.user as any;
+  const date = req.params.date;
+  const activeInjury = getActiveInjury(user.id) as any;
+  const weekStartDate = getWeekStartDate(new Date(date));
+  const recentDiaries = getDiaryEntries(user.id, 7) as any[];
+  
+  let recapText = "";
+  
+  if (recentDiaries.length === 0) {
+    recapText = "Not enough data for a weekly recap. Complete a few diary entries first.";
+  } else {
+    const avgPain = recentDiaries.reduce((sum, d) => sum + d.pain, 0) / recentDiaries.length;
+    const avgFatigue = recentDiaries.reduce((sum, d) => sum + d.fatigue, 0) / recentDiaries.length;
+    const avgSleep = recentDiaries.reduce((sum, d) => sum + d.sleep, 0) / recentDiaries.length;
+    const trainingDays = recentDiaries.filter(d => d.trained).length;
+    
+    recapText = `Over the past ${recentDiaries.length} days, your average pain level was ${avgPain.toFixed(1)}/10, `;
+    recapText += `fatigue averaged ${avgFatigue.toFixed(1)}/10, and sleep quality was ${avgSleep.toFixed(1)}/10. `;
+    recapText += `You trained on ${trainingDays} day(s). `;
+    
+    if (avgPain >= 7) {
+      recapText += "Your pain levels have been consistently high. Consider consulting a qualified professional for personalized guidance. ";
+    } else if (avgPain <= 3) {
+      recapText += "Great progress! Your pain levels are low, indicating good recovery. ";
+    }
+    
+    if (avgSleep < 6) {
+      recapText += "Consider focusing on improving sleep quality, as it's crucial for recovery. ";
+    }
+    
+    recapText += "Remember, this is general guidance only and not medical advice.";
+  }
+  
+  saveWeeklyRecap({
+    userId: user.id,
+    injuryId: activeInjury?.id,
+    weekStartDate,
+    recapText
+  });
+  
+  res.redirect(`/calendar/day/${date}`);
+});
+
+// Search page
+app.get("/search", requireAuth, (req, res) => {
+  const selectedBodyPart = req.query.bodyPart as string;
+  const guidance = selectedBodyPart ? guidanceLibrary[selectedBodyPart] : null;
+
+  res.render("search", {
+    pageTitle: "Search",
+    activePage: "search",
+    bodyParts: guidanceLibrary,
+    selectedBodyPart,
+    guidance,
+    searchQuery: null,
+    aiResult: null,
+    aiError: null
+  });
+});
+
+// AI search
+app.post("/search/ai", requireAuth, async (req, res) => {
+  const { query } = req.body;
+  
+  if (!query) {
+    return res.render("search", {
+      pageTitle: "Search",
+      activePage: "search",
+      bodyParts: guidanceLibrary,
+      selectedBodyPart: null,
+      guidance: null,
+      searchQuery: query,
+      aiResult: null,
+      aiError: "Please enter a search query."
     });
   }
-});
-
-app.get("/history", requireAuth, (req, res) => {
-  const user = res.locals.user as any;
-  const injuries = getInjuries(user.id);
-  const surveys = getSurveys(user.id);
-
-  res.render("history", {
-    user,
-    page: "history",
-    injuries,
-    surveys
-  });
-});
-
-app.post("/api/generate-summary", requireAuth, async (req, res) => {
-  const user = res.locals.user as any;
-  const { injuryId } = req.body;
 
   if (!process.env.AI_INTEGRATIONS_OPENAI_API_KEY) {
-    return res.json({
-      error: "AI summary is not available. Please configure an OpenAI API key to enable this feature."
+    return res.render("search", {
+      pageTitle: "Search",
+      activePage: "search",
+      bodyParts: guidanceLibrary,
+      selectedBodyPart: null,
+      guidance: null,
+      searchQuery: query,
+      aiResult: null,
+      aiError: "AI search is not configured. Browse the curated library below instead."
     });
   }
 
   try {
-    const injury = getInjury(injuryId, user.id) as any;
-    if (!injury) {
-      return res.json({ error: "Injury not found." });
-    }
-
-    const recentSurveys = getLatestSurveys(user.id, 3) as any[];
-
-    const surveyInfo = recentSurveys.length > 0
-      ? recentSurveys.map((s, i) => 
-          `Survey ${i + 1} (${new Date(s.createdAt).toLocaleDateString()}): Fatigue ${s.fatigue}/10, Pain ${s.pain}/10, Sleep ${s.sleep}/10, Training: ${s.trainingDone ? 'Yes' : 'No'}${s.note ? `, Notes: ${s.note}` : ''}`
-        ).join("\n")
-      : "No recent surveys available.";
-
-    const painTrend = recentSurveys.length >= 2
-      ? recentSurveys[0].pain > recentSurveys[recentSurveys.length - 1].pain
-        ? "increasing"
-        : recentSurveys[0].pain < recentSurveys[recentSurveys.length - 1].pain
-          ? "decreasing"
-          : "stable"
-      : "unknown";
-
-    const prompt = `You are a helpful sports recovery assistant providing general awareness and guidance. You are NOT a medical professional and cannot diagnose, prescribe, or provide medical advice.
-
-User Profile:
-- Name: ${user.name}
-- Sport: ${user.sport || 'Not specified'}
-- Goal: ${user.goal || 'Not specified'}
-- Height: ${user.height || 'Not specified'}
-- Weight: ${user.weight || 'Not specified'}
-
-Current Injury:
-- Body Part: ${injury.bodyPart}${injury.side ? ` (${injury.side})` : ''}
-- Pain Level: ${injury.pain}/10
-- Stage: ${injury.stage || 'Not specified'}
-- Duration: ${injury.duration || 'Not specified'}
-- Start Date: ${injury.startDate || 'Not specified'}
-- Notes: ${injury.notes || 'None'}
-
-Recent Survey Data:
-${surveyInfo}
-
-Pain Trend: ${painTrend}
-
-Please provide a brief, supportive summary (2-3 paragraphs) that:
-1. Acknowledges their current situation with their ${injury.bodyPart} injury
-2. Provides general awareness about recovery considerations for someone in the ${injury.stage || 'recovery'} stage
-3. If pain is 7 or higher, or the trend is increasing, strongly recommend consulting a healthcare professional
-4. Offer encouragement while emphasizing this is general guidance, not medical advice
-
-Keep the tone supportive but clear that this is for awareness only. Never use definitive medical language or make specific treatment recommendations.`;
-
     const response = await openai.chat.completions.create({
       model: "gpt-4o",
-      messages: [{ role: "user", content: prompt }],
-      max_tokens: 500,
+      messages: [{
+        role: "user",
+        content: `You are a helpful sports recovery assistant. Provide general information about: "${query}"
+
+IMPORTANT RULES:
+- Provide general educational information only
+- Never give specific medical advice, diagnoses, or treatment recommendations
+- Do not suggest specific dosages of supplements or medications
+- Always remind the user to consult a healthcare professional for personalized guidance
+- Keep the response concise (2-3 paragraphs max)
+- Focus on general wellness and recovery awareness`
+      }],
+      max_tokens: 400,
       temperature: 0.7
     });
 
-    const summary = response.choices[0]?.message?.content || "Unable to generate summary.";
+    const aiResult = response.choices[0]?.message?.content || "Unable to generate response.";
 
-    res.json({ summary });
+    res.render("search", {
+      pageTitle: "Search",
+      activePage: "search",
+      bodyParts: guidanceLibrary,
+      selectedBodyPart: null,
+      guidance: null,
+      searchQuery: query,
+      aiResult,
+      aiError: null
+    });
   } catch (err) {
-    console.error("Error generating AI summary:", err);
-    res.json({ error: "Failed to generate summary. Please try again later." });
+    console.error("AI search error:", err);
+    res.render("search", {
+      pageTitle: "Search",
+      activePage: "search",
+      bodyParts: guidanceLibrary,
+      selectedBodyPart: null,
+      guidance: null,
+      searchQuery: query,
+      aiResult: null,
+      aiError: "Failed to search. Please try again or browse the library below."
+    });
   }
+});
+
+app.get("/status", (req, res) => {
+  res.json({ status: "ok" });
 });
 
 app.listen(PORT, "0.0.0.0", () => {
