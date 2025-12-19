@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="<%= locale %>">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Dashboard - BioMotion.AI</title>
+  <title><%= t('common.dashboard') %> - BioMotion.AI</title>
   <link rel="stylesheet" href="/css/styles.css">
 </head>
 <body>
@@ -11,9 +11,14 @@
     <nav class="nav container">
       <a href="/dashboard" class="nav-logo">BioMotion<span style="color: #0D9488;">.AI</span></a>
       <div class="nav-links">
-        <a href="/dashboard" class="nav-link <%= page === 'dashboard' ? 'active' : '' %>">Dashboard</a>
-        <a href="/history" class="nav-link <%= page === 'history' ? 'active' : '' %>">History</a>
-        <a href="/logout" class="nav-link">Logout</a>
+        <a href="/dashboard" class="nav-link <%= page === 'dashboard' ? 'active' : '' %>"><%= t('common.dashboard') %></a>
+        <a href="/history" class="nav-link <%= page === 'history' ? 'active' : '' %>"><%= t('common.history') %></a>
+        <div class="language-toggle-nav">
+          <% Object.entries(locales).forEach(([code, name]) => { %>
+            <a href="/language/<%= code %>" class="lang-btn-small <%= locale === code ? 'active' : '' %>"><%= code.toUpperCase() %></a>
+          <% }); %>
+        </div>
+        <a href="/logout" class="nav-link"><%= t('common.logout') %></a>
       </div>
     </nav>
   </header>
@@ -21,79 +26,79 @@
   <main>
     <div class="disclaimer">
       <span class="disclaimer-icon">&#9888;</span>
-      <span class="disclaimer-text">This app provides general information and is not medical advice. Always consult a healthcare professional for injuries.</span>
+      <span class="disclaimer-text"><%= t('common.disclaimer') %></span>
     </div>
 
     <div class="container" style="padding-top: 24px; padding-bottom: 40px;">
       <div class="dashboard-header">
-        <h1>Welcome back, <%= user.name %>!</h1>
-        <p style="color: #6B7280;">Track your recovery journey and stay on top of your health.</p>
+        <h1><%= t('dashboard.welcome') %> <%= user.name %>!</h1>
+        <p style="color: #6B7280;"><%= t('dashboard.subtitle') %></p>
       </div>
 
       <div class="quick-actions">
         <a href="/injuries/new" class="action-card">
           <span class="action-card-icon" style="font-size: 32px;">+</span>
-          <span class="action-card-title">Log New Injury</span>
+          <span class="action-card-title"><%= t('dashboard.logNewInjury') %></span>
         </a>
         <a href="/surveys/new" class="action-card">
           <span class="action-card-icon" style="font-size: 32px;">&#128203;</span>
-          <span class="action-card-title">Complete Survey</span>
+          <span class="action-card-title"><%= t('dashboard.completeSurvey') %></span>
         </a>
       </div>
 
       <div class="grid grid-2">
         <div class="card">
-          <h3>Latest Injury</h3>
+          <h3><%= t('dashboard.latestInjury') %></h3>
           <% if (latestInjury) { %>
             <div class="info-item mt-2">
-              <div class="info-label">Body Part</div>
+              <div class="info-label"><%= t('dashboard.bodyPart') %></div>
               <div class="info-value"><%= latestInjury.bodyPart %><%= latestInjury.side ? ' (' + latestInjury.side + ')' : '' %></div>
             </div>
             <div class="flex gap-2 mt-2">
               <div class="info-item" style="flex: 1;">
-                <div class="info-label">Pain Level</div>
+                <div class="info-label"><%= t('dashboard.painLevel') %></div>
                 <div class="info-value <%= latestInjury.pain <= 3 ? 'pain-low' : latestInjury.pain <= 6 ? 'pain-medium' : 'pain-high' %>"><%= latestInjury.pain %>/10</div>
               </div>
               <div class="info-item" style="flex: 1;">
-                <div class="info-label">Stage</div>
-                <div class="info-value"><%= latestInjury.stage || 'N/A' %></div>
+                <div class="info-label"><%= t('dashboard.stage') %></div>
+                <div class="info-value"><%= latestInjury.stage || t('dashboard.na') %></div>
               </div>
             </div>
-            <a href="/injuries/<%= latestInjury.id %>" class="btn btn-secondary btn-block mt-3">View Details</a>
+            <a href="/injuries/<%= latestInjury.id %>" class="btn btn-secondary btn-block mt-3"><%= t('dashboard.viewDetails') %></a>
           <% } else { %>
             <div class="empty-state" style="padding: 24px 0;">
-              <p>No injuries logged yet.</p>
-              <a href="/injuries/new" class="btn btn-primary mt-2">Log Your First Injury</a>
+              <p><%= t('dashboard.noInjuries') %></p>
+              <a href="/injuries/new" class="btn btn-primary mt-2"><%= t('dashboard.logFirstInjury') %></a>
             </div>
           <% } %>
         </div>
 
         <div class="card">
-          <h3>Latest Survey</h3>
+          <h3><%= t('dashboard.latestSurvey') %></h3>
           <% if (latestSurvey) { %>
             <div class="flex gap-2 mt-2">
               <div class="info-item" style="flex: 1;">
-                <div class="info-label">Fatigue</div>
+                <div class="info-label"><%= t('dashboard.fatigue') %></div>
                 <div class="info-value <%= latestSurvey.fatigue <= 3 ? 'pain-low' : latestSurvey.fatigue <= 6 ? 'pain-medium' : 'pain-high' %>"><%= latestSurvey.fatigue %>/10</div>
               </div>
               <div class="info-item" style="flex: 1;">
-                <div class="info-label">Pain</div>
+                <div class="info-label"><%= t('dashboard.pain') %></div>
                 <div class="info-value <%= latestSurvey.pain <= 3 ? 'pain-low' : latestSurvey.pain <= 6 ? 'pain-medium' : 'pain-high' %>"><%= latestSurvey.pain %>/10</div>
               </div>
               <div class="info-item" style="flex: 1;">
-                <div class="info-label">Sleep</div>
+                <div class="info-label"><%= t('dashboard.sleep') %></div>
                 <div class="info-value"><%= latestSurvey.sleep %>/10</div>
               </div>
             </div>
             <div class="info-item mt-2">
-              <div class="info-label">Training</div>
-              <div class="info-value"><%= latestSurvey.trainingDone ? 'Yes' : 'No' %></div>
+              <div class="info-label"><%= t('dashboard.training') %></div>
+              <div class="info-value"><%= latestSurvey.trainingDone ? t('common.yes') : t('common.no') %></div>
             </div>
-            <p class="mt-2" style="font-size: 14px; color: #6B7280;">Logged: <%= new Date(latestSurvey.createdAt).toLocaleDateString() %></p>
+            <p class="mt-2" style="font-size: 14px; color: #6B7280;"><%= t('dashboard.logged') %> <%= new Date(latestSurvey.createdAt).toLocaleDateString() %></p>
           <% } else { %>
             <div class="empty-state" style="padding: 24px 0;">
-              <p>No surveys completed yet.</p>
-              <a href="/surveys/new" class="btn btn-primary mt-2">Complete Your First Survey</a>
+              <p><%= t('dashboard.noSurveys') %></p>
+              <a href="/surveys/new" class="btn btn-primary mt-2"><%= t('dashboard.completeFirstSurvey') %></a>
             </div>
           <% } %>
         </div>
@@ -101,16 +106,16 @@
 
       <% if (recentSurveys && recentSurveys.length > 1) { %>
       <div class="card mt-4">
-        <h3>Recent Trends</h3>
+        <h3><%= t('dashboard.recentTrends') %></h3>
         <div class="table-container mt-2">
           <table class="table">
             <thead>
               <tr>
-                <th>Date</th>
-                <th>Fatigue</th>
-                <th>Pain</th>
-                <th>Sleep</th>
-                <th>Training</th>
+                <th><%= t('dashboard.date') %></th>
+                <th><%= t('dashboard.fatigue') %></th>
+                <th><%= t('dashboard.pain') %></th>
+                <th><%= t('dashboard.sleep') %></th>
+                <th><%= t('dashboard.training') %></th>
               </tr>
             </thead>
             <tbody>
@@ -120,7 +125,7 @@
                   <td><span class="badge <%= s.fatigue <= 3 ? 'badge-success' : s.fatigue <= 6 ? 'badge-warning' : 'badge-danger' %>"><%= s.fatigue %></span></td>
                   <td><span class="badge <%= s.pain <= 3 ? 'badge-success' : s.pain <= 6 ? 'badge-warning' : 'badge-danger' %>"><%= s.pain %></span></td>
                   <td><span class="badge <%= s.sleep >= 7 ? 'badge-success' : s.sleep >= 4 ? 'badge-warning' : 'badge-danger' %>"><%= s.sleep %></span></td>
-                  <td><%= s.trainingDone ? 'Yes' : 'No' %></td>
+                  <td><%= s.trainingDone ? t('common.yes') : t('common.no') %></td>
                 </tr>
               <% }); %>
             </tbody>
@@ -134,7 +139,7 @@
   <footer class="footer">
     <div class="container">
       <p style="text-align: center; color: #6B7280; font-size: 14px;">
-        BioMotion.AI provides general information only. Not a substitute for professional medical advice.
+        <%= t('common.footer') %>
       </p>
     </div>
   </footer>

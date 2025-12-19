@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="<%= locale %>">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Log New Injury - BioMotion.AI</title>
+  <title><%= t('injury.logNewTitle') %> - BioMotion.AI</title>
   <link rel="stylesheet" href="/css/styles.css">
 </head>
 <body>
@@ -11,9 +11,14 @@
     <nav class="nav container">
       <a href="/dashboard" class="nav-logo">BioMotion<span style="color: #0D9488;">.AI</span></a>
       <div class="nav-links">
-        <a href="/dashboard" class="nav-link">Dashboard</a>
-        <a href="/history" class="nav-link">History</a>
-        <a href="/logout" class="nav-link">Logout</a>
+        <a href="/dashboard" class="nav-link"><%= t('common.dashboard') %></a>
+        <a href="/history" class="nav-link"><%= t('common.history') %></a>
+        <div class="language-toggle-nav">
+          <% Object.entries(locales).forEach(([code, name]) => { %>
+            <a href="/language/<%= code %>" class="lang-btn-small <%= locale === code ? 'active' : '' %>"><%= code.toUpperCase() %></a>
+          <% }); %>
+        </div>
+        <a href="/logout" class="nav-link"><%= t('common.logout') %></a>
       </div>
     </nav>
   </header>
@@ -21,13 +26,13 @@
   <main>
     <div class="disclaimer">
       <span class="disclaimer-icon">&#9888;</span>
-      <span class="disclaimer-text">This app provides general information and is not medical advice. Always consult a healthcare professional for injuries.</span>
+      <span class="disclaimer-text"><%= t('common.disclaimer') %></span>
     </div>
 
     <div class="container-md" style="padding-top: 40px; padding-bottom: 40px;">
       <div class="card">
-        <h1 style="margin-bottom: 8px;">Log New Injury</h1>
-        <p style="color: #6B7280; margin-bottom: 32px;">Record details about your injury to track your recovery.</p>
+        <h1 style="margin-bottom: 8px;"><%= t('injury.logNewTitle') %></h1>
+        <p style="color: #6B7280; margin-bottom: 32px;"><%= t('injury.logNewSubtitle') %></p>
         
         <% if (typeof error !== 'undefined' && error) { %>
         <div class="alert alert-error" style="margin-bottom: 24px;"><%= error %></div>
@@ -35,81 +40,81 @@
         
         <form action="/injuries/new" method="POST">
           <div class="form-group">
-            <label class="form-label">Body Part <span class="required">*</span></label>
+            <label class="form-label"><%= t('injury.bodyPart') %> <span class="required">*</span></label>
             <select name="bodyPart" class="form-control" required>
-              <option value="">Select body part</option>
-              <option value="Knee">Knee</option>
-              <option value="Ankle">Ankle</option>
-              <option value="Shoulder">Shoulder</option>
-              <option value="Elbow">Elbow</option>
-              <option value="Wrist">Wrist</option>
-              <option value="Back">Back</option>
-              <option value="Hip">Hip</option>
-              <option value="Hamstring">Hamstring</option>
-              <option value="Calf">Calf</option>
-              <option value="Other">Other</option>
+              <option value=""><%= t('injury.selectBodyPart') %></option>
+              <option value="Knee"><%= t('bodyParts.Knee') %></option>
+              <option value="Ankle"><%= t('bodyParts.Ankle') %></option>
+              <option value="Shoulder"><%= t('bodyParts.Shoulder') %></option>
+              <option value="Elbow"><%= t('bodyParts.Elbow') %></option>
+              <option value="Wrist"><%= t('bodyParts.Wrist') %></option>
+              <option value="Back"><%= t('bodyParts.Back') %></option>
+              <option value="Hip"><%= t('bodyParts.Hip') %></option>
+              <option value="Hamstring"><%= t('bodyParts.Hamstring') %></option>
+              <option value="Calf"><%= t('bodyParts.Calf') %></option>
+              <option value="Other"><%= t('bodyParts.Other') %></option>
             </select>
           </div>
 
           <div class="form-group">
-            <label class="form-label">Side</label>
+            <label class="form-label"><%= t('injury.side') %></label>
             <div class="radio-group">
               <label class="radio-option">
                 <input type="radio" name="side" value="Left">
-                <span>Left</span>
+                <span><%= t('injury.left') %></span>
               </label>
               <label class="radio-option">
                 <input type="radio" name="side" value="Right">
-                <span>Right</span>
+                <span><%= t('injury.right') %></span>
               </label>
               <label class="radio-option">
                 <input type="radio" name="side" value="Both">
-                <span>Both</span>
+                <span><%= t('injury.both') %></span>
               </label>
             </div>
           </div>
 
           <div class="form-group">
-            <label class="form-label">Duration</label>
+            <label class="form-label"><%= t('injury.duration') %></label>
             <select name="duration" class="form-control">
-              <option value="">How long have you had this?</option>
-              <option value="< 1 week">Less than 1 week</option>
-              <option value="1-2 weeks">1-2 weeks</option>
-              <option value="2-4 weeks">2-4 weeks</option>
-              <option value="> 1 month">More than 1 month</option>
+              <option value=""><%= t('injury.durationQuestion') %></option>
+              <option value="< 1 week"><%= t('injury.lessThan1Week') %></option>
+              <option value="1-2 weeks"><%= t('injury.oneToTwoWeeks') %></option>
+              <option value="2-4 weeks"><%= t('injury.twoToFourWeeks') %></option>
+              <option value="> 1 month"><%= t('injury.moreThan1Month') %></option>
             </select>
           </div>
 
           <div class="form-group">
-            <label class="form-label">Start Date</label>
+            <label class="form-label"><%= t('injury.startDate') %></label>
             <input type="date" name="startDate" class="form-control">
           </div>
 
           <div class="form-group">
-            <label class="form-label">Pain Level (0-10)</label>
+            <label class="form-label"><%= t('injury.painLevel') %></label>
             <div class="pain-level">
               <input type="range" name="pain" class="pain-slider" min="0" max="10" value="5" id="painSlider" oninput="updatePainValue(this.value)">
               <span class="pain-value pain-medium" id="painValue">5</span>
             </div>
-            <p class="form-hint">0 = No pain, 10 = Worst pain imaginable</p>
+            <p class="form-hint"><%= t('injury.painHint') %></p>
           </div>
 
           <div class="form-group">
-            <label class="form-label">Current Stage</label>
+            <label class="form-label"><%= t('injury.currentStage') %></label>
             <select name="stage" class="form-control">
-              <option value="">Select stage</option>
-              <option value="Acute">Acute (just happened, initial inflammation)</option>
-              <option value="Recovery">Recovery (healing, rebuilding)</option>
-              <option value="Return to Sport">Return to Sport (getting back to activity)</option>
+              <option value=""><%= t('injury.selectStage') %></option>
+              <option value="Acute"><%= t('injury.stageAcute') %></option>
+              <option value="Recovery"><%= t('injury.stageRecovery') %></option>
+              <option value="Return to Sport"><%= t('injury.stageReturn') %></option>
             </select>
           </div>
 
           <div class="form-group">
-            <label class="form-label">Notes</label>
-            <textarea name="notes" class="form-control" rows="4" placeholder="Any additional details about the injury, how it happened, symptoms, etc."></textarea>
+            <label class="form-label"><%= t('injury.notes') %></label>
+            <textarea name="notes" class="form-control" rows="4" placeholder="<%= t('injury.notesPlaceholder') %>"></textarea>
           </div>
 
-          <button type="submit" class="btn btn-primary btn-block">Log Injury</button>
+          <button type="submit" class="btn btn-primary btn-block"><%= t('injury.logInjury') %></button>
         </form>
       </div>
     </div>
@@ -118,7 +123,7 @@
   <footer class="footer">
     <div class="container">
       <p style="text-align: center; color: #6B7280; font-size: 14px;">
-        BioMotion.AI provides general information only. Not a substitute for professional medical advice.
+        <%= t('common.footer') %>
       </p>
     </div>
   </footer>

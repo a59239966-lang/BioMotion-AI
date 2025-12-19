@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="<%= locale %>">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Recovery Survey - BioMotion.AI</title>
+  <title><%= t('survey.title') %> - BioMotion.AI</title>
   <link rel="stylesheet" href="/css/styles.css">
 </head>
 <body>
@@ -11,9 +11,14 @@
     <nav class="nav container">
       <a href="/dashboard" class="nav-logo">BioMotion<span style="color: #0D9488;">.AI</span></a>
       <div class="nav-links">
-        <a href="/dashboard" class="nav-link">Dashboard</a>
-        <a href="/history" class="nav-link">History</a>
-        <a href="/logout" class="nav-link">Logout</a>
+        <a href="/dashboard" class="nav-link"><%= t('common.dashboard') %></a>
+        <a href="/history" class="nav-link"><%= t('common.history') %></a>
+        <div class="language-toggle-nav">
+          <% Object.entries(locales).forEach(([code, name]) => { %>
+            <a href="/language/<%= code %>" class="lang-btn-small <%= locale === code ? 'active' : '' %>"><%= code.toUpperCase() %></a>
+          <% }); %>
+        </div>
+        <a href="/logout" class="nav-link"><%= t('common.logout') %></a>
       </div>
     </nav>
   </header>
@@ -21,13 +26,13 @@
   <main>
     <div class="disclaimer">
       <span class="disclaimer-icon">&#9888;</span>
-      <span class="disclaimer-text">This app provides general information and is not medical advice. Always consult a healthcare professional for injuries.</span>
+      <span class="disclaimer-text"><%= t('common.disclaimer') %></span>
     </div>
 
     <div class="container-sm" style="padding-top: 40px; padding-bottom: 40px;">
       <div class="card">
-        <h1 style="margin-bottom: 8px;">Recovery Survey</h1>
-        <p style="color: #6B7280; margin-bottom: 32px;">Track your recovery progress with this quick check-in.</p>
+        <h1 style="margin-bottom: 8px;"><%= t('survey.title') %></h1>
+        <p style="color: #6B7280; margin-bottom: 32px;"><%= t('survey.subtitle') %></p>
         
         <% if (typeof error !== 'undefined' && error) { %>
         <div class="alert alert-error" style="margin-bottom: 24px;"><%= error %></div>
@@ -35,52 +40,52 @@
         
         <form action="/surveys/new" method="POST">
           <div class="form-group">
-            <label class="form-label">Fatigue Level (0-10)</label>
+            <label class="form-label"><%= t('survey.fatigueLevel') %></label>
             <div class="pain-level">
               <input type="range" name="fatigue" class="pain-slider" min="0" max="10" value="5" id="fatigueSlider" oninput="updateSliderValue('fatigue', this.value)">
               <span class="pain-value pain-medium" id="fatigueValue">5</span>
             </div>
-            <p class="form-hint">0 = No fatigue, 10 = Completely exhausted</p>
+            <p class="form-hint"><%= t('survey.fatigueHint') %></p>
           </div>
 
           <div class="form-group">
-            <label class="form-label">Pain Level (0-10)</label>
+            <label class="form-label"><%= t('survey.painLevel') %></label>
             <div class="pain-level">
               <input type="range" name="pain" class="pain-slider" min="0" max="10" value="5" id="painSlider" oninput="updateSliderValue('pain', this.value)">
               <span class="pain-value pain-medium" id="painValue">5</span>
             </div>
-            <p class="form-hint">0 = No pain, 10 = Worst pain imaginable</p>
+            <p class="form-hint"><%= t('survey.painHint') %></p>
           </div>
 
           <div class="form-group">
-            <label class="form-label">Sleep Quality (0-10)</label>
+            <label class="form-label"><%= t('survey.sleepQuality') %></label>
             <div class="pain-level">
               <input type="range" name="sleep" class="pain-slider" min="0" max="10" value="5" id="sleepSlider" oninput="updateSliderValue('sleep', this.value, true)">
               <span class="pain-value pain-medium" id="sleepValue">5</span>
             </div>
-            <p class="form-hint">0 = Terrible sleep, 10 = Perfect sleep</p>
+            <p class="form-hint"><%= t('survey.sleepHint') %></p>
           </div>
 
           <div class="form-group">
-            <label class="form-label">Did you train today?</label>
+            <label class="form-label"><%= t('survey.trainToday') %></label>
             <div class="radio-group">
               <label class="radio-option">
                 <input type="radio" name="trainingDone" value="1">
-                <span>Yes</span>
+                <span><%= t('common.yes') %></span>
               </label>
               <label class="radio-option">
                 <input type="radio" name="trainingDone" value="0" checked>
-                <span>No</span>
+                <span><%= t('common.no') %></span>
               </label>
             </div>
           </div>
 
           <div class="form-group">
-            <label class="form-label">Notes</label>
-            <textarea name="note" class="form-control" rows="3" placeholder="Any additional notes about how you're feeling..."></textarea>
+            <label class="form-label"><%= t('survey.notes') %></label>
+            <textarea name="note" class="form-control" rows="3" placeholder="<%= t('survey.notesPlaceholder') %>"></textarea>
           </div>
 
-          <button type="submit" class="btn btn-primary btn-block">Submit Survey</button>
+          <button type="submit" class="btn btn-primary btn-block"><%= t('survey.submitSurvey') %></button>
         </form>
       </div>
     </div>
@@ -89,7 +94,7 @@
   <footer class="footer">
     <div class="container">
       <p style="text-align: center; color: #6B7280; font-size: 14px;">
-        BioMotion.AI provides general information only. Not a substitute for professional medical advice.
+        <%= t('common.footer') %>
       </p>
     </div>
   </footer>

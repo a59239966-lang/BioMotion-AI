@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="<%= locale %>">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>History - BioMotion.AI</title>
+  <title><%= t('common.history') %> - BioMotion.AI</title>
   <link rel="stylesheet" href="/css/styles.css">
 </head>
 <body>
@@ -11,9 +11,14 @@
     <nav class="nav container">
       <a href="/dashboard" class="nav-logo">BioMotion<span style="color: #0D9488;">.AI</span></a>
       <div class="nav-links">
-        <a href="/dashboard" class="nav-link <%= page === 'dashboard' ? 'active' : '' %>">Dashboard</a>
-        <a href="/history" class="nav-link <%= page === 'history' ? 'active' : '' %>">History</a>
-        <a href="/logout" class="nav-link">Logout</a>
+        <a href="/dashboard" class="nav-link <%= page === 'dashboard' ? 'active' : '' %>"><%= t('common.dashboard') %></a>
+        <a href="/history" class="nav-link <%= page === 'history' ? 'active' : '' %>"><%= t('common.history') %></a>
+        <div class="language-toggle-nav">
+          <% Object.entries(locales).forEach(([code, name]) => { %>
+            <a href="/language/<%= code %>" class="lang-btn-small <%= locale === code ? 'active' : '' %>"><%= code.toUpperCase() %></a>
+          <% }); %>
+        </div>
+        <a href="/logout" class="nav-link"><%= t('common.logout') %></a>
       </div>
     </nav>
   </header>
@@ -21,25 +26,25 @@
   <main>
     <div class="disclaimer">
       <span class="disclaimer-icon">&#9888;</span>
-      <span class="disclaimer-text">This app provides general information and is not medical advice. Always consult a healthcare professional for injuries.</span>
+      <span class="disclaimer-text"><%= t('common.disclaimer') %></span>
     </div>
 
     <div class="container" style="padding-top: 40px; padding-bottom: 40px;">
-      <h1>History</h1>
-      <p style="color: #6B7280; margin-bottom: 32px;">View all your logged injuries and surveys.</p>
+      <h1><%= t('history.title') %></h1>
+      <p style="color: #6B7280; margin-bottom: 32px;"><%= t('history.subtitle') %></p>
 
       <div class="grid grid-2">
         <div class="card">
-          <h2>Injuries</h2>
+          <h2><%= t('history.injuries') %></h2>
           <% if (injuries.length > 0) { %>
             <div class="table-container mt-2">
               <table class="table">
                 <thead>
                   <tr>
-                    <th>Date</th>
-                    <th>Body Part</th>
-                    <th>Pain</th>
-                    <th>Stage</th>
+                    <th><%= t('history.date') %></th>
+                    <th><%= t('history.bodyPart') %></th>
+                    <th><%= t('history.pain') %></th>
+                    <th><%= t('history.stage') %></th>
                     <th></th>
                   </tr>
                 </thead>
@@ -50,7 +55,7 @@
                       <td><%= i.bodyPart %><%= i.side ? ' (' + i.side + ')' : '' %></td>
                       <td><span class="badge <%= i.pain <= 3 ? 'badge-success' : i.pain <= 6 ? 'badge-warning' : 'badge-danger' %>"><%= i.pain %>/10</span></td>
                       <td><%= i.stage || '-' %></td>
-                      <td><a href="/injuries/<%= i.id %>" class="btn btn-secondary" style="padding: 6px 12px; font-size: 14px;">View</a></td>
+                      <td><a href="/injuries/<%= i.id %>" class="btn btn-secondary" style="padding: 6px 12px; font-size: 14px;"><%= t('common.view') %></a></td>
                     </tr>
                   <% }); %>
                 </tbody>
@@ -58,24 +63,24 @@
             </div>
           <% } else { %>
             <div class="empty-state">
-              <p>No injuries logged yet.</p>
-              <a href="/injuries/new" class="btn btn-primary mt-2">Log First Injury</a>
+              <p><%= t('history.noInjuries') %></p>
+              <a href="/injuries/new" class="btn btn-primary mt-2"><%= t('history.logFirstInjury') %></a>
             </div>
           <% } %>
         </div>
 
         <div class="card">
-          <h2>Surveys</h2>
+          <h2><%= t('history.surveys') %></h2>
           <% if (surveys.length > 0) { %>
             <div class="table-container mt-2">
               <table class="table">
                 <thead>
                   <tr>
-                    <th>Date</th>
-                    <th>Fatigue</th>
-                    <th>Pain</th>
-                    <th>Sleep</th>
-                    <th>Training</th>
+                    <th><%= t('history.date') %></th>
+                    <th><%= t('history.fatigue') %></th>
+                    <th><%= t('history.pain') %></th>
+                    <th><%= t('history.sleep') %></th>
+                    <th><%= t('history.training') %></th>
                   </tr>
                 </thead>
                 <tbody>
@@ -85,7 +90,7 @@
                       <td><span class="badge <%= s.fatigue <= 3 ? 'badge-success' : s.fatigue <= 6 ? 'badge-warning' : 'badge-danger' %>"><%= s.fatigue %></span></td>
                       <td><span class="badge <%= s.pain <= 3 ? 'badge-success' : s.pain <= 6 ? 'badge-warning' : 'badge-danger' %>"><%= s.pain %></span></td>
                       <td><span class="badge <%= s.sleep >= 7 ? 'badge-success' : s.sleep >= 4 ? 'badge-warning' : 'badge-danger' %>"><%= s.sleep %></span></td>
-                      <td><%= s.trainingDone ? 'Yes' : 'No' %></td>
+                      <td><%= s.trainingDone ? t('common.yes') : t('common.no') %></td>
                     </tr>
                   <% }); %>
                 </tbody>
@@ -93,8 +98,8 @@
             </div>
           <% } else { %>
             <div class="empty-state">
-              <p>No surveys completed yet.</p>
-              <a href="/surveys/new" class="btn btn-primary mt-2">Complete First Survey</a>
+              <p><%= t('history.noSurveys') %></p>
+              <a href="/surveys/new" class="btn btn-primary mt-2"><%= t('history.completeFirstSurvey') %></a>
             </div>
           <% } %>
         </div>
@@ -105,7 +110,7 @@
   <footer class="footer">
     <div class="container">
       <p style="text-align: center; color: #6B7280; font-size: 14px;">
-        BioMotion.AI provides general information only. Not a substitute for professional medical advice.
+        <%= t('common.footer') %>
       </p>
     </div>
   </footer>

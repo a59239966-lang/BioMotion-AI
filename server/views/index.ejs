@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="<%= locale %>">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -7,46 +7,52 @@
   <link rel="stylesheet" href="/css/styles.css">
 </head>
 <body>
+  <div class="language-toggle">
+    <% Object.entries(locales).forEach(([code, name]) => { %>
+      <a href="/language/<%= code %>" class="lang-btn <%= locale === code ? 'active' : '' %>"><%= name %></a>
+    <% }); %>
+  </div>
+
   <main>
     <div class="disclaimer">
       <span class="disclaimer-icon">&#9888;</span>
-      <span class="disclaimer-text">This app provides general information and is not medical advice. Always consult a healthcare professional for injuries.</span>
+      <span class="disclaimer-text"><%= t('common.disclaimer') %></span>
     </div>
 
     <div class="hero">
-      <h1>BioMotion<span style="color: #0D9488;">.AI</span></h1>
-      <p>Track your injuries, monitor your recovery, and get AI-assisted guidance to help you return to peak performance safely.</p>
+      <h1><%= t('landing.title') %><span style="color: #0D9488;">.AI</span></h1>
+      <p><%= t('landing.tagline') %></p>
       
       <div class="card" style="text-align: left; max-width: 600px; margin: 0 auto 32px;">
-        <h3 style="margin-bottom: 16px;">What BioMotion.AI offers:</h3>
+        <h3 style="margin-bottom: 16px;"><%= t('landing.whatWeOffer') %></h3>
         <ul style="list-style: none; padding: 0;">
           <li style="padding: 8px 0; display: flex; align-items: center; gap: 12px;">
             <span style="color: #10B981; font-size: 20px;">&#10003;</span>
-            <span>Log and track injuries with detailed information</span>
+            <span><%= t('landing.feature1') %></span>
           </li>
           <li style="padding: 8px 0; display: flex; align-items: center; gap: 12px;">
             <span style="color: #10B981; font-size: 20px;">&#10003;</span>
-            <span>Access curated recovery guidance and exercise videos</span>
+            <span><%= t('landing.feature2') %></span>
           </li>
           <li style="padding: 8px 0; display: flex; align-items: center; gap: 12px;">
             <span style="color: #10B981; font-size: 20px;">&#10003;</span>
-            <span>Track fatigue, pain, and sleep with regular surveys</span>
+            <span><%= t('landing.feature3') %></span>
           </li>
           <li style="padding: 8px 0; display: flex; align-items: center; gap: 12px;">
             <span style="color: #10B981; font-size: 20px;">&#10003;</span>
-            <span>Get AI-assisted summaries for awareness and guidance</span>
+            <span><%= t('landing.feature4') %></span>
           </li>
         </ul>
       </div>
 
-      <a href="/signup" class="btn btn-primary btn-lg">Get Started</a>
+      <a href="/signup" class="btn btn-primary btn-lg"><%= t('landing.getStarted') %></a>
     </div>
   </main>
 
   <footer class="footer">
     <div class="container">
       <p style="text-align: center; color: #6B7280; font-size: 14px;">
-        BioMotion.AI provides general information only. Not a substitute for professional medical advice.
+        <%= t('common.footer') %>
       </p>
     </div>
   </footer>

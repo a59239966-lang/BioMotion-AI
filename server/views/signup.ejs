@@ -1,22 +1,28 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="<%= locale %>">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Sign Up - BioMotion.AI</title>
+  <title><%= t('signup.title') %> - BioMotion.AI</title>
   <link rel="stylesheet" href="/css/styles.css">
 </head>
 <body>
+  <div class="language-toggle">
+    <% Object.entries(locales).forEach(([code, name]) => { %>
+      <a href="/language/<%= code %>" class="lang-btn <%= locale === code ? 'active' : '' %>"><%= name %></a>
+    <% }); %>
+  </div>
+
   <main>
     <div class="disclaimer">
       <span class="disclaimer-icon">&#9888;</span>
-      <span class="disclaimer-text">This app provides general information and is not medical advice. Always consult a healthcare professional for injuries.</span>
+      <span class="disclaimer-text"><%= t('common.disclaimer') %></span>
     </div>
 
     <div class="container-sm" style="padding-top: 40px; padding-bottom: 40px;">
       <div class="card">
-        <h1 class="text-center" style="margin-bottom: 8px;">Create Your Profile</h1>
-        <p class="text-center" style="color: #6B7280; margin-bottom: 32px;">Enter your details to get started with BioMotion.AI</p>
+        <h1 class="text-center" style="margin-bottom: 8px;"><%= t('signup.title') %></h1>
+        <p class="text-center" style="color: #6B7280; margin-bottom: 32px;"><%= t('signup.subtitle') %></p>
         
         <% if (typeof error !== 'undefined' && error) { %>
         <div class="alert alert-error" style="margin-bottom: 24px;"><%= error %></div>
@@ -24,63 +30,68 @@
         
         <form action="/signup" method="POST">
           <div class="form-group">
-            <label class="form-label">Name <span class="required">*</span></label>
-            <input type="text" name="name" class="form-control" placeholder="Your name" required>
+            <label class="form-label"><%= t('signup.name') %> <span class="required"><%= t('signup.required') %></span></label>
+            <input type="text" name="name" class="form-control" placeholder="<%= t('signup.namePlaceholder') %>" required>
           </div>
 
           <div class="form-group">
-            <label class="form-label">Email <span class="required">*</span></label>
-            <input type="email" name="email" class="form-control" placeholder="your.email@example.com" required>
-            <p class="form-hint">Used to identify you - no password needed for MVP</p>
+            <label class="form-label"><%= t('signup.email') %> <span class="required"><%= t('signup.required') %></span></label>
+            <input type="email" name="email" class="form-control" placeholder="<%= t('signup.emailPlaceholder') %>" required>
+            <p class="form-hint"><%= t('signup.emailHint') %></p>
           </div>
 
           <div class="form-group">
-            <label class="form-label">Height</label>
-            <input type="text" name="height" class="form-control" placeholder="e.g., 5'10&quot; or 178cm">
+            <label class="form-label"><%= t('signup.height') %></label>
+            <input type="text" name="height" class="form-control" placeholder="<%= t('signup.heightPlaceholder') %>">
           </div>
 
           <div class="form-group">
-            <label class="form-label">Weight</label>
-            <input type="text" name="weight" class="form-control" placeholder="e.g., 165 lbs or 75kg">
+            <label class="form-label"><%= t('signup.weight') %></label>
+            <input type="text" name="weight" class="form-control" placeholder="<%= t('signup.weightPlaceholder') %>">
           </div>
 
           <div class="form-group">
-            <label class="form-label">Primary Sport</label>
-            <select name="sport" class="form-control">
-              <option value="">Select your sport</option>
-              <option value="Running">Running</option>
-              <option value="Cycling">Cycling</option>
-              <option value="Swimming">Swimming</option>
-              <option value="Weightlifting">Weightlifting</option>
-              <option value="Basketball">Basketball</option>
-              <option value="Football">Football</option>
-              <option value="Soccer">Soccer</option>
-              <option value="Tennis">Tennis</option>
-              <option value="CrossFit">CrossFit</option>
-              <option value="Yoga">Yoga</option>
-              <option value="Other">Other</option>
+            <label class="form-label"><%= t('signup.sport') %></label>
+            <select name="sport" class="form-control" id="sportSelect" onchange="toggleCustomSport()">
+              <option value=""><%= t('signup.sportSelect') %></option>
+              <option value="Running"><%= t('sports.Running') %></option>
+              <option value="Cycling"><%= t('sports.Cycling') %></option>
+              <option value="Swimming"><%= t('sports.Swimming') %></option>
+              <option value="Weightlifting"><%= t('sports.Weightlifting') %></option>
+              <option value="Basketball"><%= t('sports.Basketball') %></option>
+              <option value="Football"><%= t('sports.Football') %></option>
+              <option value="Soccer"><%= t('sports.Soccer') %></option>
+              <option value="Tennis"><%= t('sports.Tennis') %></option>
+              <option value="CrossFit"><%= t('sports.CrossFit') %></option>
+              <option value="Yoga"><%= t('sports.Yoga') %></option>
+              <option value="Other"><%= t('signup.sportOther') %></option>
             </select>
           </div>
 
+          <div class="form-group" id="customSportGroup" style="display: none;">
+            <label class="form-label"><%= t('signup.sportCustom') %></label>
+            <input type="text" name="sportCustom" class="form-control" id="sportCustomInput" placeholder="<%= t('signup.sportCustomPlaceholder') %>">
+          </div>
+
           <div class="form-group">
-            <label class="form-label">Goal</label>
+            <label class="form-label"><%= t('signup.goal') %></label>
             <div class="radio-group">
               <label class="radio-option">
                 <input type="radio" name="goal" value="Performance">
-                <span>Performance</span>
+                <span><%= t('signup.goalPerformance') %></span>
               </label>
               <label class="radio-option">
                 <input type="radio" name="goal" value="Recovery">
-                <span>Recovery</span>
+                <span><%= t('signup.goalRecovery') %></span>
               </label>
               <label class="radio-option">
                 <input type="radio" name="goal" value="Flexibility">
-                <span>Flexibility</span>
+                <span><%= t('signup.goalFlexibility') %></span>
               </label>
             </div>
           </div>
 
-          <button type="submit" class="btn btn-primary btn-block">Create Profile</button>
+          <button type="submit" class="btn btn-primary btn-block"><%= t('signup.createProfile') %></button>
         </form>
       </div>
     </div>
@@ -89,9 +100,25 @@
   <footer class="footer">
     <div class="container">
       <p style="text-align: center; color: #6B7280; font-size: 14px;">
-        BioMotion.AI provides general information only. Not a substitute for professional medical advice.
+        <%= t('common.footer') %>
       </p>
     </div>
   </footer>
+
+  <script>
+  function toggleCustomSport() {
+    const select = document.getElementById('sportSelect');
+    const customGroup = document.getElementById('customSportGroup');
+    const customInput = document.getElementById('sportCustomInput');
+    
+    if (select.value === 'Other') {
+      customGroup.style.display = 'block';
+      customInput.focus();
+    } else {
+      customGroup.style.display = 'none';
+      customInput.value = '';
+    }
+  }
+  </script>
 </body>
 </html>
