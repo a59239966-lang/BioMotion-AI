@@ -1,0 +1,102 @@
+Build a web app MVP called "BioMotion.AI" using Node.js and Express with simple HTML and CSS.
+
+Goal
+Help athletes track injuries and recovery with structured logs, curated exercise links, and AI assisted summaries.
+This is not a medical or diagnostic tool. It provides general training and recovery guidance only.
+
+Core MVP Features
+
+1 User signup and profile
+No password login for MVP. Use a simple email field to identify a user.
+Collect
+Name
+Email
+Height
+Weight
+Primary sport
+Goal choice performance or recovery or flexibility
+
+2 Injury log
+User can create an injury entry with
+Injury body part dropdown
+Left or right side optional
+Injury duration dropdown
+Start date
+Pain level 0 to 10
+Notes
+Current stage dropdown acute or recovery or return to sport
+
+3 Recovery guidance library
+Create a local library as a JSON file named guidanceLibrary.json.
+For each body part include
+Short overview
+Do and dont list
+3 to 6 curated YouTube links as references
+Basic safety notes
+No medical claims
+
+When a user creates an injury entry, show the matching guidance page based on the selected body part.
+
+4 AI assisted summary
+Add an optional AI summary button on the injury detail page.
+When clicked, generate a short summary using the user profile plus injury fields plus last 3 survey answers.
+The summary should be phrased as general guidance and awareness only.
+Never diagnose. Never prescribe. Avoid medical certainty.
+If the user reports high pain or worsening trend, recommend seeing a professional.
+
+If no AI key is provided, show a placeholder message.
+
+5 Survey every 3 days
+Create a simple survey form with
+Fatigue level 0 to 10
+Pain level 0 to 10
+Sleep quality 0 to 10
+Training done yes or no
+Short note
+
+Store survey answers and show a simple trend view with basic line charts or simple tables.
+No advanced analytics required.
+
+6 History and dashboard
+Dashboard shows
+Latest injury entries
+Latest survey entry
+Quick links to add injury and add survey
+Basic trend display for pain and fatigue over time
+
+Data storage
+Use SQLite for persistence.
+Tables
+users id email name height weight sport goal createdAt
+injuries id userId bodyPart side duration startDate stage pain notes createdAt
+surveys id userId fatigue pain sleep trainingDone note createdAt
+
+Pages and routes
+GET / home landing page with disclaimer and start button
+GET /signup and POST /signup
+GET /dashboard
+GET /injuries new list
+GET /injuries/new and POST /injuries/new
+GET /injuries/:id detail page with guidance and AI summary button
+GET /surveys/new and POST /surveys/new
+GET /history show injuries and surveys list
+
+UI requirements
+Keep UI minimal and clean.
+Show a disclaimer on every page
+This app provides general information and is not medical advice.
+
+Tech stack
+Node.js
+Express
+SQLite with better sqlite3 or sqlite3
+Server side rendering using template literals or EJS
+No React
+No authentication beyond basic email session for MVP
+Use express session or store current userId in a simple cookie
+
+Output requirements
+Generate full working project code with folder structure.
+Include package.json scripts.
+Include step by step instructions to run on Replit.
+Include a sample guidanceLibrary.json with at least 3 body parts.
