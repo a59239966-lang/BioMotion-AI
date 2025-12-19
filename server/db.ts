@@ -388,7 +388,7 @@ export function seedDemoData() {
   });
   
   // Create demo injury
-  createInjury({
+  const injuryId = createInjury({
     userId,
     bodyPart: "Knee",
     side: "Left",
@@ -397,6 +397,58 @@ export function seedDemoData() {
     stage: "recovery",
     pain: 4,
     notes: "Mild discomfort during runs, slight swelling after activity"
+  }) as number;
+  
+  // Create demo daily plan for today
+  const today = new Date().toISOString().split('T')[0];
+  const demoPlan = {
+    workout: [
+      { title: "Warm-up", details: "5-10 min light walking or stationary bike" },
+      { title: "Quad Strengthening", details: "3 sets of 15 straight leg raises" },
+      { title: "Balance Work", details: "Single leg stance 30 seconds each side" }
+    ],
+    recovery: [
+      { title: "Ice Application", details: "15-20 minutes on knee after activity" },
+      { title: "Gentle Stretching", details: "Quad and hamstring stretches, hold 30 sec" },
+      { title: "Elevation", details: "Elevate knee above heart level for 15 min" }
+    ],
+    nutrition: [
+      { title: "Protein Intake", details: "Include lean protein at each meal for tissue repair" },
+      { title: "Anti-inflammatory Foods", details: "Add turmeric, omega-3 rich foods" },
+      { title: "Hydration", details: "Drink at least 2L of water today" }
+    ]
+  };
+  
+  const planId = createDailyPlan({
+    userId,
+    injuryId,
+    date: today,
+    planJson: JSON.stringify(demoPlan)
+  }) as number;
+  
+  // Create checklist items from the plan
+  demoPlan.workout.forEach(item => {
+    createChecklistItem({ planId, category: "workout", title: item.title, details: item.details });
+  });
+  demoPlan.recovery.forEach(item => {
+    createChecklistItem({ planId, category: "recovery", title: item.title, details: item.details });
+  });
+  demoPlan.nutrition.forEach(item => {
+    createChecklistItem({ planId, category: "nutrition", title: item.title, details: item.details });
+  });
+  
+  // Create a sample diary entry for yesterday to show streak functionality
+  const yesterday = new Date();
+  yesterday.setDate(yesterday.getDate() - 1);
+  saveDailyDiary({
+    userId,
+    injuryId,
+    date: yesterday.toISOString().split('T')[0],
+    pain: 4,
+    fatigue: 5,
+    sleep: 7,
+    trained: 1,
+    memo: "Good recovery day. Knee felt better after stretching."
   });
   
   console.log("Demo data seeded successfully");
