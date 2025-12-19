@@ -666,6 +666,308 @@ app.get("/status", (req, res) => {
   res.json({ status: "ok" });
 });
 
+// ========== REST API ENDPOINTS ==========
+
+// Session store for mobile app (simple in-memory for now)
+const mobileSessions: Record<string, number> = {};
+
+function apiAuth(req: express.Request, res: express.Response, next: express.NextFunction) {
+  const sessionId = req.headers['x-session-id'] as string;
+  if (sessionId && mobileSessions[sessionId]) {
+    const userId = mobileSessions[sessionId];
+    const user = getUser(userId);
+    if (user) {
+      res.locals.user = user;
+      return next();
+    }
+  }
+  
+  if (req.session.userId) {
+    const user = getUser(req.session.userId);
+    if (user) {
+      res.locals.user = user;
+      return next();
+    }
+  }
+  
+  res.status(401).json({ error: "Unauthorized" });
+}
+
+// Auth API
+app.post("/api/auth/login", (req, res) => {
+  const { email } = req.body;
+  
+  if (!email || !email.includes('@')) {
+    return res.status(400).json({ error: "Invalid email" });
+  }
+
+  let user = getUserByEmail(email) as any;
+  
+  if (!user) {
+    const userId = createUser(email);
+    user = getUser(Number(userId));
+  }
+
+  const sessionId = Math.random().toString(36).substring(2) + Date.now().toString(36);
+  mobileSessions[sessionId] = user.id;
+  req.session.userId = user.id;
+
+  res.json({ user, sessionId });
+});
+
+app.post("/api/auth/logout", apiAuth, (req, res) => {
+  const sessionId = req.headers['x-session-id'] as string;
+  if (sessionId) {
+    delete mobileSessions[sessionId];
+  }
+  req.session.destroy(() => {});
+  res.json({ success: true });
+});
+
+app.get("/api/auth/me", apiAuth, (req, res) => {
+  res.json({ user: res.locals.user });
+});
+
+// User API
+app.put("/api/user", apiAuth, (req, res) => {
+  const user = res.locals.user as any;
+  const { name, age, height, weight, sport, goal, injuryStartDate } = req.body;
+
+  updateUser(user.id, {
+    name: name || undefined,
+    age: age ? parseInt(age) : undefined,
+    height: height || undefined,
+    weight: weight || undefined,
+    sport: sport || undefined,
+    goal: goal || undefined,
+    injuryStartDate: injuryStartDate || undefined
+  });
+
+  const updatedUser = getUser(user.id);
+  res.json({ user: updatedUser });
+});
+
+// Home API
+app.get("/api/home", apiAuth, (req, res) => {
+  const user = res.locals.user as any;
+  const activeInjury = getActiveInjury(user.id);
+  const todayDiary = getDailyDiary(user.id, getTodayDate());
+  const streak = getStreak(user.id);
+
+  res.json({ activeInjury, todayDiary, streak });
+});
+
+// Injuries API
+app.get("/api/injuries", apiAuth, (req, res) => {
+  const user = res.locals.user as any;
+  const injuries = getInjuries(user.id);
+  res.json({ injuries });
+});
+
+app.get("/api/injuries/active", apiAuth, (req, res) => {
+  const user = res.locals.user as any;
+  const injury = getActiveInjury(user.id);
+  res.json({ injury });
+});
+
+app.post("/api/injuries", apiAuth, (req, res) => {
+  const user = res.locals.user as any;
+  const { bodyPart, side, startDate, duration, stage, pain, notes } = req.body;
+
+  if (!bodyPart) {
+    return res.status(400).json({ error: "Body part required" });
+  }
+
+  const injuryId = createInjury({
+    userId: user.id,
+    bodyPart,
+    side: side || null,
+    startDate: startDate || getTodayDate(),
+    duration: duration || null,
+    stage: stage || 'recovery',
+    pain: parseInt(pain) || 5,
+    notes: notes || null
+  });
+
+  res.json({ id: injuryId });
+});
+
+// Calendar API
+app.get("/api/calendar/:year/:month", apiAuth, (req, res) => {
+  const user = res.locals.user as any;
+  const year = parseInt(req.params.year);
+  const month = parseInt(req.params.month);
+  
+  const calendarData = getCalendarData(user.id, year, month);
+  const days = generateCalendarDays(year, month, calendarData);
+  const streak = getStreak(user.id);
+
+  res.json({ days, streak });
+});
+
+app.get("/api/calendar/day/:date", apiAuth, (req, res) => {
+  const user = res.locals.user as any;
+  const date = req.params.date;
+  const activeInjury = getActiveInjury(user.id) as any;
+  
+  const planRecord = getDailyPlan(user.id, date) as any;
+  let plan = null;
+  let checklist: any[] = [];
+  
+  if (planRecord) {
+    try {
+      plan = JSON.parse(planRecord.planJson);
+      checklist = getChecklistItems(planRecord.id) as any[];
+    } catch (e) {}
+  }
+  
+  const diary = getDailyDiary(user.id, date);
+  const weekStartDate = getWeekStartDate(new Date(date));
+  const recap = getWeeklyRecap(user.id, weekStartDate);
+
+  res.json({ plan, checklist, diary, recap, activeInjury });
+});
+
+app.post("/api/calendar/day/:date/generate", apiAuth, (req, res) => {
+  const user = res.locals.user as any;
+  const date = req.params.date;
+  const activeInjury = getActiveInjury(user.id) as any;
+  const diary = getDailyDiary(user.id, date) as any;
+  
+  const plan = generateRuleBasedPlan(activeInjury, diary);
+  
+  const planId = createDailyPlan({
+    userId: user.id,
+    injuryId: activeInjury?.id,
+    date,
+    planJson: JSON.stringify(plan)
+  });
+  
+  ['workout', 'recovery', 'nutrition'].forEach(category => {
+    plan[category].forEach((item: any) => {
+      createChecklistItem({
+        planId: Number(planId),
+        category,
+        title: item.title,
+        details: item.details
+      });
+    });
+  });
+  
+  res.json({ success: true });
+});
+
+app.post("/api/calendar/day/:date/checklist", apiAuth, (req, res) => {
+  const updates = req.body;
+  
+  if (updates.items) {
+    updates.items.forEach((item: any) => {
+      updateChecklistItem(item.id, {
+        completed: item.completed ? 1 : 0,
+        difficulty: item.difficulty,
+        painChange: item.painChange
+      });
+    });
+  }
+  
+  res.json({ success: true });
+});
+
+app.post("/api/calendar/day/:date/diary", apiAuth, (req, res) => {
+  const user = res.locals.user as any;
+  const date = req.params.date;
+  const activeInjury = getActiveInjury(user.id) as any;
+  const { pain, fatigue, sleep, trained, memo } = req.body;
+  
+  saveDailyDiary({
+    userId: user.id,
+    injuryId: activeInjury?.id,
+    date,
+    pain: parseInt(pain) || 5,
+    fatigue: parseInt(fatigue) || 5,
+    sleep: parseInt(sleep) || 5,
+    trained: parseInt(trained) || 0,
+    memo: memo || null
+  });
+  
+  res.json({ success: true });
+});
+
+app.post("/api/calendar/day/:date/recap", apiAuth, async (req, res) => {
+  const user = res.locals.user as any;
+  const date = req.params.date;
+  const activeInjury = getActiveInjury(user.id) as any;
+  const weekStartDate = getWeekStartDate(new Date(date));
+  const recentDiaries = getDiaryEntries(user.id, 7) as any[];
+  
+  let recapText = "";
+  
+  if (recentDiaries.length === 0) {
+    recapText = "Not enough data for a weekly recap.";
+  } else {
+    const avgPain = recentDiaries.reduce((sum, d) => sum + d.pain, 0) / recentDiaries.length;
+    const avgFatigue = recentDiaries.reduce((sum, d) => sum + d.fatigue, 0) / recentDiaries.length;
+    const avgSleep = recentDiaries.reduce((sum, d) => sum + d.sleep, 0) / recentDiaries.length;
+    const trainingDays = recentDiaries.filter(d => d.trained).length;
+    
+    recapText = `Over the past ${recentDiaries.length} days, your average pain level was ${avgPain.toFixed(1)}/10, `;
+    recapText += `fatigue averaged ${avgFatigue.toFixed(1)}/10, and sleep quality was ${avgSleep.toFixed(1)}/10. `;
+    recapText += `You trained on ${trainingDays} day(s).`;
+  }
+  
+  saveWeeklyRecap({
+    userId: user.id,
+    injuryId: activeInjury?.id,
+    weekStartDate,
+    recapText
+  });
+  
+  res.json({ recapText });
+});
+
+// Search API
+app.get("/api/search/library", apiAuth, (req, res) => {
+  res.json({ bodyParts: guidanceLibrary });
+});
+
+app.post("/api/search/ai", apiAuth, async (req, res) => {
+  const { query } = req.body;
+  
+  if (!query) {
+    return res.status(400).json({ error: "Query required" });
+  }
+
+  if (!process.env.AI_INTEGRATIONS_OPENAI_API_KEY) {
+    return res.status(503).json({ error: "AI not configured" });
+  }
+
+  try {
+    const response = await openai.chat.completions.create({
+      model: "gpt-4o",
+      messages: [{
+        role: "user",
+        content: `You are a helpful sports recovery assistant. Provide general information about: "${query}"
+
+IMPORTANT RULES:
+- Provide general educational information only
+- Never give specific medical advice, diagnoses, or treatment recommendations
+- Do not suggest specific dosages of supplements or medications
+- Always remind the user to consult a healthcare professional for personalized guidance
+- Keep the response concise (2-3 paragraphs max)
+- Focus on general wellness and recovery awareness`
+      }],
+      max_tokens: 400,
+      temperature: 0.7
+    });
+
+    const result = response.choices[0]?.message?.content || "Unable to generate response.";
+    res.json({ result });
+  } catch (err) {
+    console.error("AI search error:", err);
+    res.status(500).json({ error: "AI search failed" });
+  }
+});
+
 app.listen(PORT, "0.0.0.0", () => {
   console.log(`BioMotion.AI server running on port ${PORT}`);
   

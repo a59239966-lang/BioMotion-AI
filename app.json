@@ -1,0 +1,34 @@
+{
+  "expo": {
+    "name": "BioMotion.AI",
+    "slug": "biomotion-ai",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./client/assets/icon.png",
+    "scheme": "biomotion",
+    "userInterfaceStyle": "automatic",
+    "newArchEnabled": true,
+    "splash": {
+      "image": "./client/assets/splash.png",
+      "resizeMode": "contain",
+      "backgroundColor": "#0A1628"
+    },
+    "assetBundlePatterns": ["**/*"],
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "com.biomotion.ai"
+    },
+    "android": {
+      "adaptiveIcon": {
+        "foregroundImage": "./client/assets/adaptive-icon.png",
+        "backgroundColor": "#0A1628"
+      },
+      "package": "com.biomotion.ai"
+    },
+    "web": {
+      "bundler": "metro",
+      "output": "single",
+      "favicon": "./client/assets/favicon.png"
+    }
+  }
+}
