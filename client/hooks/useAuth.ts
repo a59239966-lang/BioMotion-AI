@@ -33,8 +33,9 @@ export const useAuth = create<AuthState>((set, get) => ({
       const response = await api.auth.login(email);
       await AsyncStorage.setItem('sessionId', response.sessionId);
       set({ user: response.user, isAuthenticated: true, isLoading: false });
-    } catch (error) {
-      throw error;
+    } catch (error: any) {
+      console.error('Login error:', error);
+      throw new Error(error?.message || 'Login failed');
     }
   },
 

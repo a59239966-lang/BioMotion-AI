@@ -1,9 +1,14 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import { Platform } from 'react-native';
 
 const getBaseUrl = () => {
   const domain = process.env.EXPO_PUBLIC_DOMAIN;
   if (domain) {
-    return `https://${domain}`;
+    const cleanDomain = domain.replace(/:5000$/, '');
+    return `https://${cleanDomain}`;
+  }
+  if (Platform.OS === 'web') {
+    return '';
   }
   return 'http://localhost:5000';
 };
@@ -35,14 +40,25 @@ export async function apiRequest<T>(endpoint: string, options: ApiOptions = {}):
     config.body = JSON.stringify(body);
   }
 
-  const response = await fetch(`${API_BASE}${endpoint}`, config);
+  const url = `${API_BASE}${endpoint}`;
+  console.log('API Request:', method, url);
   
-  if (!response.ok) {
-    const error = await response.json().catch(() => ({ message: 'Request failed' }));
-    throw new Error(error.message || 'Request failed');
-  }
+  try {
+    const response = await fetch(url, config);
+    
+    if (!response.ok) {
+      const error = await response.json().catch(() => ({ message: 'Request failed' }));
+      throw new Error(error.message || error.error || 'Request failed');
+    }
 
-  return response.json();
+    return response.json();
+  } catch (err: any) {
+    console.error('API Error:', err);
+    if (err.message === 'Network request failed') {
+      throw new Error('Cannot connect to server. Please check your connection.');
+    }
+    throw err;
+  }
 }
 
 export const api = {
