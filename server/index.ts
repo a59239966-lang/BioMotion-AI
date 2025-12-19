@@ -64,6 +64,10 @@ function requireAuth(req: express.Request, res: express.Response, next: express.
   next();
 }
 
+app.get("/status", (req, res) => {
+  res.json({ status: "ok" });
+});
+
 app.get("/", (req, res) => {
   if (req.session.userId) {
     return res.redirect("/dashboard");
@@ -312,4 +316,13 @@ Keep the tone supportive but clear that this is for awareness only. Never use de
 
 app.listen(PORT, "0.0.0.0", () => {
   console.log(`BioMotion.AI server running on port ${PORT}`);
+});
+
+const altExpress = express();
+altExpress.use((req, res, next) => {
+  req.url = req.originalUrl;
+  app(req, res, next);
+});
+altExpress.listen(8081, "0.0.0.0", () => {
+  console.log(`BioMotion.AI server also running on port 8081`);
 });

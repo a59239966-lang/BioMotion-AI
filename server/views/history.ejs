@@ -1,78 +1,113 @@
-<%- include('layout', { body: ` 
-<div class="container" style="padding-top: 40px; padding-bottom: 40px;">
-  <h1>History</h1>
-  <p style="color: #6B7280; margin-bottom: 32px;">View all your logged injuries and surveys.</p>
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>History - BioMotion.AI</title>
+  <link rel="stylesheet" href="/css/styles.css">
+</head>
+<body>
+  <header class="header">
+    <nav class="nav container">
+      <a href="/dashboard" class="nav-logo">BioMotion<span style="color: #0D9488;">.AI</span></a>
+      <div class="nav-links">
+        <a href="/dashboard" class="nav-link <%= page === 'dashboard' ? 'active' : '' %>">Dashboard</a>
+        <a href="/history" class="nav-link <%= page === 'history' ? 'active' : '' %>">History</a>
+        <a href="/logout" class="nav-link">Logout</a>
+      </div>
+    </nav>
+  </header>
 
-  <div class="grid grid-2">
-    <div class="card">
-      <h2>Injuries</h2>
-      ${injuries.length > 0 ? \`
-        <div class="table-container mt-2">
-          <table class="table">
-            <thead>
-              <tr>
-                <th>Date</th>
-                <th>Body Part</th>
-                <th>Pain</th>
-                <th>Stage</th>
-                <th></th>
-              </tr>
-            </thead>
-            <tbody>
-              \${injuries.map(i => \`
-                <tr>
-                  <td>\${new Date(i.createdAt).toLocaleDateString()}</td>
-                  <td>\${i.bodyPart}\${i.side ? \` (\${i.side})\` : ''}</td>
-                  <td><span class="badge \${i.pain <= 3 ? 'badge-success' : i.pain <= 6 ? 'badge-warning' : 'badge-danger'}">\${i.pain}/10</span></td>
-                  <td>\${i.stage || '-'}</td>
-                  <td><a href="/injuries/\${i.id}" class="btn btn-secondary" style="padding: 6px 12px; font-size: 14px;">View</a></td>
-                </tr>
-              \`).join('')}
-            </tbody>
-          </table>
-        </div>
-      \` : \`
-        <div class="empty-state">
-          <p>No injuries logged yet.</p>
-          <a href="/injuries/new" class="btn btn-primary mt-2">Log First Injury</a>
-        </div>
-      \`}
+  <main>
+    <div class="disclaimer">
+      <span class="disclaimer-icon">&#9888;</span>
+      <span class="disclaimer-text">This app provides general information and is not medical advice. Always consult a healthcare professional for injuries.</span>
     </div>
 
-    <div class="card">
-      <h2>Surveys</h2>
-      ${surveys.length > 0 ? \`
-        <div class="table-container mt-2">
-          <table class="table">
-            <thead>
-              <tr>
-                <th>Date</th>
-                <th>Fatigue</th>
-                <th>Pain</th>
-                <th>Sleep</th>
-                <th>Training</th>
-              </tr>
-            </thead>
-            <tbody>
-              \${surveys.map(s => \`
-                <tr>
-                  <td>\${new Date(s.createdAt).toLocaleDateString()}</td>
-                  <td><span class="badge \${s.fatigue <= 3 ? 'badge-success' : s.fatigue <= 6 ? 'badge-warning' : 'badge-danger'}">\${s.fatigue}</span></td>
-                  <td><span class="badge \${s.pain <= 3 ? 'badge-success' : s.pain <= 6 ? 'badge-warning' : 'badge-danger'}">\${s.pain}</span></td>
-                  <td><span class="badge \${s.sleep >= 7 ? 'badge-success' : s.sleep >= 4 ? 'badge-warning' : 'badge-danger'}">\${s.sleep}</span></td>
-                  <td>\${s.trainingDone ? 'Yes' : 'No'}</td>
-                </tr>
-              \`).join('')}
-            </tbody>
-          </table>
+    <div class="container" style="padding-top: 40px; padding-bottom: 40px;">
+      <h1>History</h1>
+      <p style="color: #6B7280; margin-bottom: 32px;">View all your logged injuries and surveys.</p>
+
+      <div class="grid grid-2">
+        <div class="card">
+          <h2>Injuries</h2>
+          <% if (injuries.length > 0) { %>
+            <div class="table-container mt-2">
+              <table class="table">
+                <thead>
+                  <tr>
+                    <th>Date</th>
+                    <th>Body Part</th>
+                    <th>Pain</th>
+                    <th>Stage</th>
+                    <th></th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <% injuries.forEach(function(i) { %>
+                    <tr>
+                      <td><%= new Date(i.createdAt).toLocaleDateString() %></td>
+                      <td><%= i.bodyPart %><%= i.side ? ' (' + i.side + ')' : '' %></td>
+                      <td><span class="badge <%= i.pain <= 3 ? 'badge-success' : i.pain <= 6 ? 'badge-warning' : 'badge-danger' %>"><%= i.pain %>/10</span></td>
+                      <td><%= i.stage || '-' %></td>
+                      <td><a href="/injuries/<%= i.id %>" class="btn btn-secondary" style="padding: 6px 12px; font-size: 14px;">View</a></td>
+                    </tr>
+                  <% }); %>
+                </tbody>
+              </table>
+            </div>
+          <% } else { %>
+            <div class="empty-state">
+              <p>No injuries logged yet.</p>
+              <a href="/injuries/new" class="btn btn-primary mt-2">Log First Injury</a>
+            </div>
+          <% } %>
         </div>
-      \` : \`
-        <div class="empty-state">
-          <p>No surveys completed yet.</p>
-          <a href="/surveys/new" class="btn btn-primary mt-2">Complete First Survey</a>
+
+        <div class="card">
+          <h2>Surveys</h2>
+          <% if (surveys.length > 0) { %>
+            <div class="table-container mt-2">
+              <table class="table">
+                <thead>
+                  <tr>
+                    <th>Date</th>
+                    <th>Fatigue</th>
+                    <th>Pain</th>
+                    <th>Sleep</th>
+                    <th>Training</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <% surveys.forEach(function(s) { %>
+                    <tr>
+                      <td><%= new Date(s.createdAt).toLocaleDateString() %></td>
+                      <td><span class="badge <%= s.fatigue <= 3 ? 'badge-success' : s.fatigue <= 6 ? 'badge-warning' : 'badge-danger' %>"><%= s.fatigue %></span></td>
+                      <td><span class="badge <%= s.pain <= 3 ? 'badge-success' : s.pain <= 6 ? 'badge-warning' : 'badge-danger' %>"><%= s.pain %></span></td>
+                      <td><span class="badge <%= s.sleep >= 7 ? 'badge-success' : s.sleep >= 4 ? 'badge-warning' : 'badge-danger' %>"><%= s.sleep %></span></td>
+                      <td><%= s.trainingDone ? 'Yes' : 'No' %></td>
+                    </tr>
+                  <% }); %>
+                </tbody>
+              </table>
+            </div>
+          <% } else { %>
+            <div class="empty-state">
+              <p>No surveys completed yet.</p>
+              <a href="/surveys/new" class="btn btn-primary mt-2">Complete First Survey</a>
+            </div>
+          <% } %>
         </div>
-      \`}
+      </div>
     </div>
-  </div>
-</div>
-` }) %>
+  </main>
+
+  <footer class="footer">
+    <div class="container">
+      <p style="text-align: center; color: #6B7280; font-size: 14px;">
+        BioMotion.AI provides general information only. Not a substitute for professional medical advice.
+      </p>
+    </div>
+  </footer>
+</body>
+</html>

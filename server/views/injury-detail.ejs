@@ -1,136 +1,175 @@
-<%- include('layout', { body: ` 
-<div class="container-lg" style="padding-top: 40px; padding-bottom: 40px;">
-  <a href="/dashboard" style="display: inline-flex; align-items: center; gap: 8px; color: #6B7280; margin-bottom: 24px;">&larr; Back to Dashboard</a>
-  
-  <div class="card">
-    <h1>${injury.bodyPart} Injury${injury.side ? \` (\${injury.side})\` : ''}</h1>
-    <p style="color: #6B7280; margin-bottom: 24px;">Logged on ${new Date(injury.createdAt).toLocaleDateString()}</p>
-    
-    <div class="injury-info">
-      <div class="info-item">
-        <div class="info-label">Pain Level</div>
-        <div class="info-value \${injury.pain <= 3 ? 'pain-low' : injury.pain <= 6 ? 'pain-medium' : 'pain-high'}">${injury.pain}/10</div>
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title><%= injury.bodyPart %> Injury - BioMotion.AI</title>
+  <link rel="stylesheet" href="/css/styles.css">
+</head>
+<body>
+  <header class="header">
+    <nav class="nav container">
+      <a href="/dashboard" class="nav-logo">BioMotion<span style="color: #0D9488;">.AI</span></a>
+      <div class="nav-links">
+        <a href="/dashboard" class="nav-link">Dashboard</a>
+        <a href="/history" class="nav-link">History</a>
+        <a href="/logout" class="nav-link">Logout</a>
       </div>
-      <div class="info-item">
-        <div class="info-label">Stage</div>
-        <div class="info-value">${injury.stage || 'Not specified'}</div>
-      </div>
-      <div class="info-item">
-        <div class="info-label">Duration</div>
-        <div class="info-value">${injury.duration || 'Not specified'}</div>
-      </div>
-      <div class="info-item">
-        <div class="info-label">Start Date</div>
-        <div class="info-value">${injury.startDate ? new Date(injury.startDate).toLocaleDateString() : 'Not specified'}</div>
-      </div>
+    </nav>
+  </header>
+
+  <main>
+    <div class="disclaimer">
+      <span class="disclaimer-icon">&#9888;</span>
+      <span class="disclaimer-text">This app provides general information and is not medical advice. Always consult a healthcare professional for injuries.</span>
     </div>
 
-    ${injury.notes ? \`
-    <div class="mt-3">
-      <h3>Notes</h3>
-      <p style="margin-top: 8px; line-height: 1.7;">\${injury.notes}</p>
-    </div>
-    \` : ''}
-  </div>
-
-  ${guidance ? \`
-  <div class="guidance-section">
-    <div class="card">
-      <h2>Recovery Guidance: \${injury.bodyPart}</h2>
-      <p class="guidance-overview mt-2">\${guidance.overview}</p>
-
-      <div class="dos-donts">
-        <div class="dos-list">
-          <h4>&#10003; Do's</h4>
-          <ul>
-            \${guidance.dos.map(d => \`<li>\${d}</li>\`).join('')}
-          </ul>
+    <div class="container-lg" style="padding-top: 40px; padding-bottom: 40px;">
+      <a href="/dashboard" style="display: inline-flex; align-items: center; gap: 8px; color: #6B7280; margin-bottom: 24px;">&larr; Back to Dashboard</a>
+      
+      <div class="card">
+        <h1><%= injury.bodyPart %> Injury<%= injury.side ? ' (' + injury.side + ')' : '' %></h1>
+        <p style="color: #6B7280; margin-bottom: 24px;">Logged on <%= new Date(injury.createdAt).toLocaleDateString() %></p>
+        
+        <div class="injury-info">
+          <div class="info-item">
+            <div class="info-label">Pain Level</div>
+            <div class="info-value <%= injury.pain <= 3 ? 'pain-low' : injury.pain <= 6 ? 'pain-medium' : 'pain-high' %>"><%= injury.pain %>/10</div>
+          </div>
+          <div class="info-item">
+            <div class="info-label">Stage</div>
+            <div class="info-value"><%= injury.stage || 'Not specified' %></div>
+          </div>
+          <div class="info-item">
+            <div class="info-label">Duration</div>
+            <div class="info-value"><%= injury.duration || 'Not specified' %></div>
+          </div>
+          <div class="info-item">
+            <div class="info-label">Start Date</div>
+            <div class="info-value"><%= injury.startDate ? new Date(injury.startDate).toLocaleDateString() : 'Not specified' %></div>
+          </div>
         </div>
-        <div class="donts-list">
-          <h4>&#10007; Don'ts</h4>
-          <ul>
-            \${guidance.donts.map(d => \`<li>\${d}</li>\`).join('')}
-          </ul>
+
+        <% if (injury.notes) { %>
+        <div class="mt-3">
+          <h3>Notes</h3>
+          <p style="margin-top: 8px; line-height: 1.7;"><%= injury.notes %></p>
+        </div>
+        <% } %>
+      </div>
+
+      <% if (guidance) { %>
+      <div class="guidance-section">
+        <div class="card">
+          <h2>Recovery Guidance: <%= injury.bodyPart %></h2>
+          <p class="guidance-overview mt-2"><%= guidance.overview %></p>
+
+          <div class="dos-donts">
+            <div class="dos-list">
+              <h4>&#10003; Do's</h4>
+              <ul>
+                <% guidance.dos.forEach(function(d) { %>
+                  <li><%= d %></li>
+                <% }); %>
+              </ul>
+            </div>
+            <div class="donts-list">
+              <h4>&#10007; Don'ts</h4>
+              <ul>
+                <% guidance.donts.forEach(function(d) { %>
+                  <li><%= d %></li>
+                <% }); %>
+              </ul>
+            </div>
+          </div>
+
+          <h3>Recommended Videos</h3>
+          <div class="video-grid mt-2">
+            <% guidance.videos.forEach(function(v) { %>
+              <a href="<%= v.url %>" target="_blank" rel="noopener" class="video-link">
+                <span class="video-icon">&#9658;</span>
+                <span class="video-title"><%= v.title %></span>
+                <span class="external-icon">&#8599;</span>
+              </a>
+            <% }); %>
+          </div>
+
+          <div class="safety-notes">
+            <h4>&#9888; Safety Notes</h4>
+            <p><%= guidance.safetyNotes %></p>
+          </div>
         </div>
       </div>
+      <% } %>
 
-      <h3>Recommended Videos</h3>
-      <div class="video-grid mt-2">
-        \${guidance.videos.map(v => \`
-          <a href="\${v.url}" target="_blank" rel="noopener" class="video-link">
-            <span class="video-icon">&#9658;</span>
-            <span class="video-title">\${v.title}</span>
-            <span class="external-icon">&#8599;</span>
-          </a>
-        \`).join('')}
-      </div>
-
-      <div class="safety-notes">
-        <h4>&#9888; Safety Notes</h4>
-        <p>\${guidance.safetyNotes}</p>
+      <div class="ai-summary-section">
+        <div class="card">
+          <h2>AI-Assisted Summary</h2>
+          <p style="color: #6B7280; margin-bottom: 16px;">Get a personalized summary based on your profile, injury details, and recent surveys.</p>
+          
+          <button id="generateSummaryBtn" class="btn btn-secondary ai-summary-btn" onclick="generateSummary()">
+            Generate AI Summary
+          </button>
+          
+          <div id="summaryLoading" class="loading" style="display: none;">
+            <div class="spinner"></div>
+            <span>Generating summary...</span>
+          </div>
+          
+          <div id="summaryContent" class="ai-summary-content" style="display: none;">
+            <p id="summaryText"></p>
+          </div>
+          
+          <div id="summaryError" class="alert alert-error" style="display: none;"></div>
+        </div>
       </div>
     </div>
-  </div>
-  \` : ''}
+  </main>
 
-  <div class="ai-summary-section">
-    <div class="card">
-      <h2>AI-Assisted Summary</h2>
-      <p style="color: #6B7280; margin-bottom: 16px;">Get a personalized summary based on your profile, injury details, and recent surveys.</p>
-      
-      <button id="generateSummaryBtn" class="btn btn-secondary ai-summary-btn" onclick="generateSummary()">
-        Generate AI Summary
-      </button>
-      
-      <div id="summaryLoading" class="loading" style="display: none;">
-        <div class="spinner"></div>
-        <span>Generating summary...</span>
-      </div>
-      
-      <div id="summaryContent" class="ai-summary-content" style="display: none;">
-        <p id="summaryText"></p>
-      </div>
-      
-      <div id="summaryError" class="alert alert-error" style="display: none;"></div>
+  <footer class="footer">
+    <div class="container">
+      <p style="text-align: center; color: #6B7280; font-size: 14px;">
+        BioMotion.AI provides general information only. Not a substitute for professional medical advice.
+      </p>
     </div>
-  </div>
-</div>
+  </footer>
 
-<script>
-async function generateSummary() {
-  const btn = document.getElementById('generateSummaryBtn');
-  const loading = document.getElementById('summaryLoading');
-  const content = document.getElementById('summaryContent');
-  const error = document.getElementById('summaryError');
-  const text = document.getElementById('summaryText');
-  
-  btn.style.display = 'none';
-  loading.style.display = 'flex';
-  content.style.display = 'none';
-  error.style.display = 'none';
-  
-  try {
-    const response = await fetch('/api/generate-summary', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ injuryId: ${injury.id} })
-    });
+  <script>
+  async function generateSummary() {
+    const btn = document.getElementById('generateSummaryBtn');
+    const loading = document.getElementById('summaryLoading');
+    const content = document.getElementById('summaryContent');
+    const error = document.getElementById('summaryError');
+    const text = document.getElementById('summaryText');
     
-    const data = await response.json();
+    btn.style.display = 'none';
+    loading.style.display = 'flex';
+    content.style.display = 'none';
+    error.style.display = 'none';
     
-    if (data.error) {
-      throw new Error(data.error);
+    try {
+      const response = await fetch('/api/generate-summary', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ injuryId: <%= injury.id %> })
+      });
+      
+      const data = await response.json();
+      
+      if (data.error) {
+        throw new Error(data.error);
+      }
+      
+      text.textContent = data.summary;
+      content.style.display = 'block';
+    } catch (err) {
+      error.textContent = err.message || 'Failed to generate summary. Please try again.';
+      error.style.display = 'block';
+      btn.style.display = 'block';
+    } finally {
+      loading.style.display = 'none';
     }
-    
-    text.textContent = data.summary;
-    content.style.display = 'block';
-  } catch (err) {
-    error.textContent = err.message || 'Failed to generate summary. Please try again.';
-    error.style.display = 'block';
-    btn.style.display = 'block';
-  } finally {
-    loading.style.display = 'none';
   }
-}
-</script>
-` }) %>
+  </script>
+</body>
+</html>
