@@ -43,6 +43,10 @@ BioMotion.AI is a Node.js/Express web application with server-side rendering usi
   db.ts                   # SQLite database setup and queries
   index.ts                # Main Express server
 /design_guidelines.md     # Design specifications
+/server/i18n
+  index.ts              # i18n loader and translator function
+  en.json               # English translations
+  ko.json               # Korean translations
 ```
 
 ## Database Schema
@@ -53,8 +57,9 @@ BioMotion.AI is a Node.js/Express web application with server-side rendering usi
 - name (TEXT)
 - height (TEXT)
 - weight (TEXT)
-- sport (TEXT)
+- sport (TEXT) - includes custom sports when user selects "Other"
 - goal (TEXT)
+- language (TEXT DEFAULT 'en') - user's preferred language (en/ko)
 - createdAt (TEXT)
 
 ### Injuries Table
@@ -82,14 +87,23 @@ BioMotion.AI is a Node.js/Express web application with server-side rendering usi
 ## Routes
 
 - `GET /` - Landing page
-- `GET /signup`, `POST /signup` - User registration
+- `GET /signup`, `POST /signup` - User registration (supports custom sport input)
 - `GET /logout` - Logout user
+- `GET /language/:locale` - Switch language (en/ko), persists via cookie
 - `GET /dashboard` - Main dashboard (requires auth)
 - `GET /injuries/new`, `POST /injuries/new` - Log new injury
 - `GET /injuries/:id` - View injury detail with guidance
 - `GET /surveys/new`, `POST /surveys/new` - Submit recovery survey
 - `GET /history` - View all injuries and surveys
 - `POST /api/generate-summary` - Generate AI summary for injury
+
+## Internationalization (i18n)
+
+The app supports English and Korean languages:
+- **Translation files**: `server/i18n/en.json` and `server/i18n/ko.json`
+- **Loader utility**: `server/i18n/index.ts` - createTranslator() function
+- **Language persistence**: Cookie-based for anonymous users, database-stored for registered users
+- **Language toggle**: Available on all pages (full version on landing/signup, compact in nav bar)
 
 ## Running the App
 
