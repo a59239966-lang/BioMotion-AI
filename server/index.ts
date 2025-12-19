@@ -55,23 +55,25 @@ declare module "express-session" {
 
 // Language middleware - set translation function for all views
 app.use((req, res, next) => {
-  // Priority: 1. Session locale, 2. User preference, 3. Cookie, 4. Default 'en'
-  let locale = req.session.locale || req.cookies.locale || 'en';
+  // Priority: 1. Logged-in user preference, 2. Cookie, 3. Session, 4. Default 'en'
+  let locale = 'en';
   
-  // If user is logged in and has a language preference, use it
+  // First check cookie (persists across sessions for anonymous users)
+  if (req.cookies.locale && supportedLocales.includes(req.cookies.locale)) {
+    locale = req.cookies.locale;
+  }
+  
+  // If user is logged in, their database preference takes priority
   if (req.session.userId) {
     const user = getUser(req.session.userId) as any;
-    if (user && user.language) {
+    if (user && user.language && supportedLocales.includes(user.language)) {
       locale = user.language;
     }
   }
   
-  // Validate locale
-  if (!supportedLocales.includes(locale)) {
-    locale = 'en';
-  }
-  
+  // Store in session for this request (but don't rely on it for persistence)
   req.session.locale = locale;
+  
   res.locals.locale = locale;
   res.locals.t = createTranslator(locale);
   res.locals.locales = localeNames;
@@ -100,7 +102,12 @@ app.get("/language/:locale", (req, res) => {
   const locale = req.params.locale;
   if (supportedLocales.includes(locale)) {
     req.session.locale = locale;
-    res.cookie('locale', locale, { maxAge: 365 * 24 * 60 * 60 * 1000 });
+    // Set cookie with explicit path to cover entire site
+    res.cookie('locale', locale, { 
+      maxAge: 365 * 24 * 60 * 60 * 1000,
+      path: '/',
+      httpOnly: false
+    });
     
     // If user is logged in, save preference to database
     if (req.session.userId) {
@@ -368,13 +375,4 @@ Keep the tone supportive but clear that this is for awareness only. Never use de
 
 app.listen(PORT, "0.0.0.0", () => {
   console.log(`BioMotion.AI server running on port ${PORT}`);
-});
-
-const altExpress = express();
-altExpress.use((req, res, next) => {
-  req.url = req.originalUrl;
-  app(req, res, next);
-});
-altExpress.listen(8081, "0.0.0.0", () => {
-  console.log(`BioMotion.AI server also running on port 8081`);
 });
