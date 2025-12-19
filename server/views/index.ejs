@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="<%= locale %>">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
@@ -12,13 +12,19 @@
     <div class="login-card card">
       <div class="login-logo">Bio<span>Motion</span>.AI</div>
       
+      <div class="language-switcher mb-3">
+        <% supportedLocales.forEach(function(loc) { %>
+          <a href="/language/<%= loc %>" class="lang-btn <%= locale === loc ? 'active' : '' %>"><%= localeNames[loc] %></a>
+        <% }); %>
+      </div>
+      
       <div class="disclaimer mb-3">
         <svg class="disclaimer-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
           <circle cx="12" cy="12" r="10"></circle>
           <line x1="12" y1="8" x2="12" y2="12"></line>
           <line x1="12" y1="16" x2="12.01" y2="16"></line>
         </svg>
-        <span class="disclaimer-text">General training and recovery support only. Not medical advice.</span>
+        <span class="disclaimer-text"><%= t('common.disclaimer') %></span>
       </div>
 
       <% if (typeof error !== 'undefined' && error) { %>
@@ -27,12 +33,12 @@
 
       <form action="/" method="POST">
         <div class="form-group">
-          <label class="form-label">Email</label>
-          <input type="email" name="email" class="form-control" placeholder="you@example.com" required>
-          <p class="form-hint">Enter your email to login or create an account</p>
+          <label class="form-label"><%= t('login.title') %></label>
+          <input type="email" name="email" class="form-control" placeholder="<%= t('login.placeholder') %>" required>
+          <p class="form-hint"><%= t('login.hint') %></p>
         </div>
 
-        <button type="submit" class="btn btn-primary btn-block btn-lg">Continue</button>
+        <button type="submit" class="btn btn-primary btn-block btn-lg"><%= t('login.submit') %></button>
       </form>
     </div>
   </div>

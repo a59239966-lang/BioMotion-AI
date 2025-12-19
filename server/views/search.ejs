@@ -1,10 +1,10 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="<%= locale %>">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
   <meta name="theme-color" content="#0F0F0F">
-  <title>Search - BioMotion.AI</title>
+  <title><%= t('nav.search') %> - BioMotion.AI</title>
   <link rel="stylesheet" href="/css/styles.css">
 </head>
 <body>
@@ -12,8 +12,12 @@
     <div class="top-nav-content">
       <div class="logo">Bio<span>Motion</span>.AI</div>
       <div class="user-menu">
-        <span class="user-email"><%= user.email %></span>
-        <a href="/logout" class="logout-link">Logout</a>
+        <div class="lang-toggle">
+          <% supportedLocales.forEach(function(loc) { %>
+            <a href="/language/<%= loc %>" class="lang-btn-sm <%= locale === loc ? 'active' : '' %>"><%= loc.toUpperCase() %></a>
+          <% }); %>
+        </div>
+        <a href="/logout" class="logout-link"><%= t('common.logout') %></a>
       </div>
     </div>
   </nav>
@@ -25,18 +29,17 @@
         <line x1="12" y1="8" x2="12" y2="12"></line>
         <line x1="12" y1="16" x2="12.01" y2="16"></line>
       </svg>
-      <span class="disclaimer-text">This app provides general training and recovery support only. Not medical advice.</span>
+      <span class="disclaimer-text"><%= t('common.disclaimer') %></span>
     </div>
 
-    <h1>Search</h1>
+    <h1><%= t('search.title') %></h1>
     
     <div class="card mb-3">
-      <h4>AI Information Search</h4>
-      <p class="text-muted mb-2" style="font-size: 13px;">Search for general information about recovery topics.</p>
+      <h4><%= t('search.aiSearch') %></h4>
       <form action="/search/ai" method="POST">
         <div class="search-container">
-          <input type="text" name="query" class="form-control search-input" placeholder="e.g. knee strengthening exercises" value="<%= searchQuery || '' %>">
-          <button type="submit" class="btn btn-primary">Search</button>
+          <input type="text" name="query" class="form-control search-input" placeholder="<%= t('search.aiPlaceholder') %>" value="<%= searchQuery || '' %>">
+          <button type="submit" class="btn btn-primary"><%= t('search.askAI') %></button>
         </div>
       </form>
       
@@ -55,18 +58,18 @@
       <% } %>
     </div>
 
-    <p class="section-title">Curated Recovery Library</p>
+    <p class="section-title"><%= t('search.categories') %></p>
     
     <% if (selectedBodyPart && guidance) { %>
       <a href="/search" class="btn btn-secondary btn-sm mb-2">
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
           <polyline points="15 18 9 12 15 6"></polyline>
         </svg>
-        Back to all
+        Back
       </a>
 
       <div class="card">
-        <h3><%= selectedBodyPart %></h3>
+        <h3><%= t('bodyParts.' + selectedBodyPart) || selectedBodyPart %></h3>
         <p class="text-muted" style="font-size: 14px; line-height: 1.6;"><%= guidance.overview %></p>
       </div>
 
@@ -93,7 +96,7 @@
       <% } %>
 
       <% if (guidance.videos && guidance.videos.length > 0) { %>
-      <p class="section-title mt-3">Exercise Videos</p>
+      <p class="section-title mt-3"><%= t('search.videos') %></p>
       <div class="video-list">
         <% guidance.videos.forEach(function(video) { %>
           <a href="<%= video.url %>" target="_blank" rel="noopener" class="video-link">
@@ -112,14 +115,13 @@
       <% } %>
 
       <% if (guidance.nutritionKeywords && guidance.nutritionKeywords.length > 0) { %>
-      <p class="section-title mt-3">Nutrition Keywords</p>
+      <p class="section-title mt-3"><%= t('search.nutrition') %></p>
       <div class="card">
         <div class="option-group">
           <% guidance.nutritionKeywords.forEach(function(keyword) { %>
             <span class="option-btn"><%= keyword %></span>
           <% }); %>
         </div>
-        <p class="text-muted mt-2" style="font-size: 12px;">Keywords for research only. Consult a professional for specific recommendations.</p>
       </div>
       <% } %>
 
@@ -150,8 +152,8 @@
                  else { %>&#128680;<% } %>
             </div>
             <div class="library-content">
-              <h4><%= part %></h4>
-              <p><%= bodyParts[part].videos ? bodyParts[part].videos.length : 0 %> videos available</p>
+              <h4><%= t('bodyParts.' + part) || part %></h4>
+              <p><%= bodyParts[part].videos ? bodyParts[part].videos.length : 0 %> <%= t('search.videos').toLowerCase() %></p>
             </div>
           </a>
         <% }); %>
@@ -166,14 +168,14 @@
           <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path>
           <polyline points="9 22 9 12 15 12 15 22"></polyline>
         </svg>
-        <span>Home</span>
+        <span><%= t('nav.home') %></span>
       </a>
       <a href="/search" class="nav-item active">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
           <circle cx="11" cy="11" r="8"></circle>
           <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
         </svg>
-        <span>Search</span>
+        <span><%= t('nav.search') %></span>
       </a>
       <a href="/survey" class="nav-item add-btn">
         <div class="add-icon">
@@ -190,14 +192,14 @@
           <line x1="8" y1="2" x2="8" y2="6"></line>
           <line x1="3" y1="10" x2="21" y2="10"></line>
         </svg>
-        <span>Calendar</span>
+        <span><%= t('nav.calendar') %></span>
       </a>
       <a href="/profile" class="nav-item">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
           <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
           <circle cx="12" cy="7" r="4"></circle>
         </svg>
-        <span>Profile</span>
+        <span><%= t('nav.profile') %></span>
       </a>
     </div>
   </nav>

@@ -1,10 +1,10 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="<%= locale %>">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
   <meta name="theme-color" content="#0F0F0F">
-  <title>Profile - BioMotion.AI</title>
+  <title><%= t('profile.title') %> - BioMotion.AI</title>
   <link rel="stylesheet" href="/css/styles.css">
 </head>
 <body>
@@ -12,8 +12,12 @@
     <div class="top-nav-content">
       <div class="logo">Bio<span>Motion</span>.AI</div>
       <div class="user-menu">
-        <span class="user-email"><%= user.email %></span>
-        <a href="/logout" class="logout-link">Logout</a>
+        <div class="lang-toggle">
+          <% supportedLocales.forEach(function(loc) { %>
+            <a href="/language/<%= loc %>" class="lang-btn-sm <%= locale === loc ? 'active' : '' %>"><%= loc.toUpperCase() %></a>
+          <% }); %>
+        </div>
+        <a href="/logout" class="logout-link"><%= t('common.logout') %></a>
       </div>
     </div>
   </nav>
@@ -25,66 +29,66 @@
         <line x1="12" y1="8" x2="12" y2="12"></line>
         <line x1="12" y1="16" x2="12.01" y2="16"></line>
       </svg>
-      <span class="disclaimer-text">This app provides general training and recovery support only. Not medical advice. Consult a professional for health concerns.</span>
+      <span class="disclaimer-text"><%= t('common.disclaimer') %></span>
     </div>
 
-    <h1>Profile</h1>
+    <h1><%= t('profile.title') %></h1>
     
     <form action="/profile" method="POST">
       <div class="card">
         <div class="form-group">
-          <label class="form-label">Name</label>
-          <input type="text" name="name" class="form-control" value="<%= user.name || '' %>" placeholder="Your name">
+          <label class="form-label"><%= t('profile.name') %></label>
+          <input type="text" name="name" class="form-control" value="<%= user.name || '' %>" placeholder="<%= t('profile.namePlaceholder') %>">
         </div>
 
         <div class="form-group">
-          <label class="form-label">Age</label>
+          <label class="form-label"><%= t('profile.age') %></label>
           <input type="number" name="age" class="form-control" value="<%= user.age || '' %>" placeholder="e.g. 28">
         </div>
 
         <div class="form-group">
-          <label class="form-label">Height (cm)</label>
+          <label class="form-label"><%= t('profile.height') %></label>
           <input type="text" name="height" class="form-control" value="<%= user.height || '' %>" placeholder="e.g. 175">
         </div>
 
         <div class="form-group">
-          <label class="form-label">Weight (kg)</label>
+          <label class="form-label"><%= t('profile.weight') %></label>
           <input type="text" name="weight" class="form-control" value="<%= user.weight || '' %>" placeholder="e.g. 70">
         </div>
 
         <div class="form-group">
-          <label class="form-label">Sport</label>
-          <input type="text" name="sport" class="form-control" value="<%= user.sport || '' %>" placeholder="e.g. Running">
+          <label class="form-label"><%= t('profile.sport') %></label>
+          <input type="text" name="sport" class="form-control" value="<%= user.sport || '' %>" placeholder="<%= t('profile.selectSport') %>">
         </div>
 
         <div class="form-group">
-          <label class="form-label">Goal</label>
-          <input type="text" name="goal" class="form-control" value="<%= user.goal || '' %>" placeholder="e.g. Return to marathon training">
+          <label class="form-label"><%= t('profile.goal') %></label>
+          <input type="text" name="goal" class="form-control" value="<%= user.goal || '' %>" placeholder="<%= t('profile.goalPlaceholder') %>">
         </div>
 
         <div class="form-group">
-          <label class="form-label">Injury Start Date</label>
+          <label class="form-label"><%= t('profile.injuryDate') %></label>
           <input type="date" name="injuryStartDate" class="form-control" value="<%= user.injuryStartDate || '' %>">
         </div>
       </div>
 
       <% if (typeof activeInjury !== 'undefined' && activeInjury) { %>
       <div class="card">
-        <h4>Current Active Injury</h4>
+        <h4><%= t('home.activeInjury') %></h4>
         <div class="info-grid mt-2">
           <div class="info-item">
-            <div class="info-label">Body Part</div>
-            <div class="info-value"><%= activeInjury.bodyPart %></div>
+            <div class="info-label"><%= t('survey.bodyPart') %></div>
+            <div class="info-value"><%= t('bodyParts.' + activeInjury.bodyPart) || activeInjury.bodyPart %></div>
           </div>
           <div class="info-item">
-            <div class="info-label">Stage</div>
+            <div class="info-label"><%= t('survey.stage') %></div>
             <div class="info-value"><%= activeInjury.stage || 'N/A' %></div>
           </div>
         </div>
       </div>
       <% } %>
 
-      <button type="submit" class="btn btn-primary btn-block btn-lg">Save Changes</button>
+      <button type="submit" class="btn btn-primary btn-block btn-lg"><%= t('profile.save') %></button>
     </form>
   </main>
 
@@ -95,14 +99,14 @@
           <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path>
           <polyline points="9 22 9 12 15 12 15 22"></polyline>
         </svg>
-        <span>Home</span>
+        <span><%= t('nav.home') %></span>
       </a>
       <a href="/search" class="nav-item">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
           <circle cx="11" cy="11" r="8"></circle>
           <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
         </svg>
-        <span>Search</span>
+        <span><%= t('nav.search') %></span>
       </a>
       <a href="/survey" class="nav-item add-btn">
         <div class="add-icon">
@@ -119,14 +123,14 @@
           <line x1="8" y1="2" x2="8" y2="6"></line>
           <line x1="3" y1="10" x2="21" y2="10"></line>
         </svg>
-        <span>Calendar</span>
+        <span><%= t('nav.calendar') %></span>
       </a>
       <a href="/profile" class="nav-item active">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
           <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
           <circle cx="12" cy="7" r="4"></circle>
         </svg>
-        <span>Profile</span>
+        <span><%= t('nav.profile') %></span>
       </a>
     </div>
   </nav>

@@ -28,6 +28,7 @@ import {
   getStreak,
   seedDemoData
 } from "./db";
+import { createTranslator, localeNames, supportedLocales } from "./i18n";
 
 const app = express();
 const PORT = 5000;
@@ -68,6 +69,25 @@ declare module "express-session" {
     userId?: number;
   }
 }
+
+app.use((req, res, next) => {
+  const locale = (req.cookies.locale && supportedLocales.includes(req.cookies.locale)) 
+    ? req.cookies.locale 
+    : 'en';
+  res.locals.locale = locale;
+  res.locals.t = createTranslator(locale);
+  res.locals.localeNames = localeNames;
+  res.locals.supportedLocales = supportedLocales;
+  next();
+});
+
+app.get("/language/:locale", (req, res) => {
+  const { locale } = req.params;
+  if (supportedLocales.includes(locale)) {
+    res.cookie("locale", locale, { maxAge: 365 * 24 * 60 * 60 * 1000 });
+  }
+  res.redirect(req.get("Referer") || "/");
+});
 
 function requireAuth(req: express.Request, res: express.Response, next: express.NextFunction) {
   if (!req.session.userId) {

@@ -1,10 +1,10 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="<%= locale %>">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
   <meta name="theme-color" content="#0F0F0F">
-  <title>Calendar - BioMotion.AI</title>
+  <title><%= t('calendar.title') %> - BioMotion.AI</title>
   <link rel="stylesheet" href="/css/styles.css">
 </head>
 <body>
@@ -12,8 +12,12 @@
     <div class="top-nav-content">
       <div class="logo">Bio<span>Motion</span>.AI</div>
       <div class="user-menu">
-        <span class="user-email"><%= user.email %></span>
-        <a href="/logout" class="logout-link">Logout</a>
+        <div class="lang-toggle">
+          <% supportedLocales.forEach(function(loc) { %>
+            <a href="/language/<%= loc %>" class="lang-btn-sm <%= locale === loc ? 'active' : '' %>"><%= loc.toUpperCase() %></a>
+          <% }); %>
+        </div>
+        <a href="/logout" class="logout-link"><%= t('common.logout') %></a>
       </div>
     </div>
   </nav>
@@ -25,17 +29,17 @@
         <line x1="12" y1="8" x2="12" y2="12"></line>
         <line x1="12" y1="16" x2="12.01" y2="16"></line>
       </svg>
-      <span class="disclaimer-text">This app provides general training and recovery support only. Not medical advice. Consult a professional for health concerns.</span>
+      <span class="disclaimer-text"><%= t('common.disclaimer') %></span>
     </div>
 
     <div class="flex justify-between items-center mb-3">
-      <h1 style="margin-bottom:0;">Calendar</h1>
+      <h1 style="margin-bottom:0;"><%= t('calendar.title') %></h1>
       <% if (streak > 0) { %>
       <div class="streak-badge">
         <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor">
           <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-2 15l-5-5 1.41-1.41L10 14.17l7.59-7.59L19 8l-9 9z"/>
         </svg>
-        <%= streak %> day streak
+        <%= streak %> <%= t('home.streak') %>
       </div>
       <% } %>
     </div>
@@ -58,13 +62,10 @@
       </div>
 
       <div class="calendar-grid">
-        <div class="calendar-day-header">Sun</div>
-        <div class="calendar-day-header">Mon</div>
-        <div class="calendar-day-header">Tue</div>
-        <div class="calendar-day-header">Wed</div>
-        <div class="calendar-day-header">Thu</div>
-        <div class="calendar-day-header">Fri</div>
-        <div class="calendar-day-header">Sat</div>
+        <% var weekdays = JSON.parse(t('calendar.weekdays')); %>
+        <% weekdays.forEach(function(day) { %>
+          <div class="calendar-day-header"><%= day %></div>
+        <% }); %>
         
         <% calendarDays.forEach(function(day) { %>
           <a href="/calendar/day/<%= day.date %>" class="calendar-day <%= day.isToday ? 'today' : '' %> <%= !day.isCurrentMonth ? 'other-month' : '' %>">
@@ -77,31 +78,13 @@
       </div>
     </div>
 
-    <div class="mt-3">
-      <p class="section-title">Status Legend</p>
-      <div class="flex gap-2">
-        <div class="flex items-center gap-1">
-          <span class="calendar-day-badge no-plan" style="position:static;"></span>
-          <span class="text-muted" style="font-size: 12px;">No plan</span>
-        </div>
-        <div class="flex items-center gap-1">
-          <span class="calendar-day-badge planned" style="position:static;"></span>
-          <span class="text-muted" style="font-size: 12px;">Planned</span>
-        </div>
-        <div class="flex items-center gap-1">
-          <span class="calendar-day-badge completed" style="position:static;"></span>
-          <span class="text-muted" style="font-size: 12px;">Completed</span>
-        </div>
-      </div>
-    </div>
-
     <% if (weeklyRecap) { %>
     <div class="ai-card mt-3">
       <h4>
         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
           <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon>
         </svg>
-        Weekly Recap
+        <%= t('calendarDay.weeklyRecap') %>
       </h4>
       <div class="ai-content">
         <p><%= weeklyRecap.recapText %></p>
@@ -117,14 +100,14 @@
           <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path>
           <polyline points="9 22 9 12 15 12 15 22"></polyline>
         </svg>
-        <span>Home</span>
+        <span><%= t('nav.home') %></span>
       </a>
       <a href="/search" class="nav-item">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
           <circle cx="11" cy="11" r="8"></circle>
           <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
         </svg>
-        <span>Search</span>
+        <span><%= t('nav.search') %></span>
       </a>
       <a href="/survey" class="nav-item add-btn">
         <div class="add-icon">
@@ -141,14 +124,14 @@
           <line x1="8" y1="2" x2="8" y2="6"></line>
           <line x1="3" y1="10" x2="21" y2="10"></line>
         </svg>
-        <span>Calendar</span>
+        <span><%= t('nav.calendar') %></span>
       </a>
       <a href="/profile" class="nav-item">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
           <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
           <circle cx="12" cy="7" r="4"></circle>
         </svg>
-        <span>Profile</span>
+        <span><%= t('nav.profile') %></span>
       </a>
     </div>
   </nav>

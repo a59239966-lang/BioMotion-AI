@@ -112,6 +112,59 @@ a:hover {
   color: var(--danger);
 }
 
+/* Language Switcher */
+.language-switcher {
+  display: flex;
+  justify-content: center;
+  gap: var(--space-sm);
+}
+
+.lang-btn {
+  padding: var(--space-xs) var(--space-md);
+  font-size: 14px;
+  color: var(--text-secondary);
+  background: var(--bg-tertiary);
+  border-radius: var(--radius-md);
+  transition: all 0.2s;
+}
+
+.lang-btn:hover {
+  background: var(--bg-hover);
+  color: var(--text-primary);
+}
+
+.lang-btn.active {
+  background: var(--accent);
+  color: white;
+}
+
+.lang-toggle {
+  display: flex;
+  gap: 2px;
+  background: var(--bg-tertiary);
+  border-radius: var(--radius-sm);
+  padding: 2px;
+}
+
+.lang-btn-sm {
+  padding: 4px 8px;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--text-muted);
+  background: transparent;
+  border-radius: 4px;
+  transition: all 0.2s;
+}
+
+.lang-btn-sm:hover {
+  color: var(--text-secondary);
+}
+
+.lang-btn-sm.active {
+  background: var(--accent);
+  color: white;
+}
+
 /* Bottom Navigation */
 .bottom-nav {
   position: fixed;

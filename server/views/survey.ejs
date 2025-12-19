@@ -1,10 +1,10 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="<%= locale %>">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
   <meta name="theme-color" content="#0F0F0F">
-  <title>Add Injury - BioMotion.AI</title>
+  <title><%= t('survey.title') %> - BioMotion.AI</title>
   <link rel="stylesheet" href="/css/styles.css">
 </head>
 <body>
@@ -12,8 +12,12 @@
     <div class="top-nav-content">
       <div class="logo">Bio<span>Motion</span>.AI</div>
       <div class="user-menu">
-        <span class="user-email"><%= user.email %></span>
-        <a href="/logout" class="logout-link">Logout</a>
+        <div class="lang-toggle">
+          <% supportedLocales.forEach(function(loc) { %>
+            <a href="/language/<%= loc %>" class="lang-btn-sm <%= locale === loc ? 'active' : '' %>"><%= loc.toUpperCase() %></a>
+          <% }); %>
+        </div>
+        <a href="/logout" class="logout-link"><%= t('common.logout') %></a>
       </div>
     </div>
   </nav>
@@ -25,61 +29,61 @@
         <line x1="12" y1="8" x2="12" y2="12"></line>
         <line x1="12" y1="16" x2="12.01" y2="16"></line>
       </svg>
-      <span class="disclaimer-text">This app provides general training and recovery support only. Not medical advice. Consult a professional for health concerns.</span>
+      <span class="disclaimer-text"><%= t('common.disclaimer') %></span>
     </div>
 
-    <h1>Add Injury</h1>
-    <p class="text-muted mb-3">Track a new injury to get personalized recovery plans.</p>
+    <h1><%= t('survey.title') %></h1>
+    <p class="text-muted mb-3"><%= t('survey.subtitle') %></p>
     
     <form action="/survey" method="POST">
       <div class="card">
         <div class="form-group">
-          <label class="form-label">Body Part *</label>
+          <label class="form-label"><%= t('survey.bodyPart') %> *</label>
           <select name="bodyPart" class="form-control" required>
-            <option value="">Select body part</option>
-            <option value="Knee">Knee</option>
-            <option value="Shoulder">Shoulder</option>
-            <option value="Ankle">Ankle</option>
-            <option value="Back">Back</option>
-            <option value="Hamstring">Hamstring</option>
-            <option value="Hip">Hip</option>
-            <option value="Calf">Calf</option>
-            <option value="Elbow">Elbow</option>
-            <option value="Wrist">Wrist</option>
-            <option value="Other">Other</option>
+            <option value=""><%= t('survey.selectBodyPart') %></option>
+            <option value="Knee"><%= t('bodyParts.Knee') %></option>
+            <option value="Shoulder"><%= t('bodyParts.Shoulder') %></option>
+            <option value="Ankle"><%= t('bodyParts.Ankle') %></option>
+            <option value="Back"><%= t('bodyParts.Back') %></option>
+            <option value="Hamstring"><%= t('bodyParts.Hamstring') %></option>
+            <option value="Hip"><%= t('bodyParts.Hip') %></option>
+            <option value="Calf"><%= t('bodyParts.Calf') %></option>
+            <option value="Elbow"><%= t('bodyParts.Elbow') %></option>
+            <option value="Wrist"><%= t('bodyParts.Wrist') %></option>
+            <option value="Other"><%= t('bodyParts.Other') %></option>
           </select>
         </div>
 
         <div class="form-group">
-          <label class="form-label">Side (optional)</label>
+          <label class="form-label"><%= t('survey.side') %></label>
           <div class="toggle-group">
-            <button type="button" class="toggle-btn" data-name="side" data-value="Left">Left</button>
-            <button type="button" class="toggle-btn" data-name="side" data-value="Right">Right</button>
-            <button type="button" class="toggle-btn" data-name="side" data-value="Both">Both</button>
+            <button type="button" class="toggle-btn" data-name="side" data-value="Left"><%= t('survey.left') %></button>
+            <button type="button" class="toggle-btn" data-name="side" data-value="Right"><%= t('survey.right') %></button>
+            <button type="button" class="toggle-btn" data-name="side" data-value="Both"><%= t('survey.both') %></button>
           </div>
           <input type="hidden" name="side" id="side-input" value="">
         </div>
 
         <div class="form-group">
-          <label class="form-label">Injury Start Date</label>
+          <label class="form-label"><%= t('survey.startDate') %></label>
           <input type="date" name="startDate" class="form-control" value="<%= new Date().toISOString().split('T')[0] %>">
         </div>
 
         <div class="form-group">
-          <label class="form-label">Duration</label>
+          <label class="form-label"><%= t('survey.duration') %></label>
           <select name="duration" class="form-control">
-            <option value="">Select duration</option>
-            <option value="Just started">Just started</option>
-            <option value="Less than 1 week">Less than 1 week</option>
-            <option value="1-2 weeks">1-2 weeks</option>
-            <option value="2-4 weeks">2-4 weeks</option>
-            <option value="1-3 months">1-3 months</option>
-            <option value="More than 3 months">More than 3 months</option>
+            <option value=""><%= t('survey.selectDuration') %></option>
+            <option value="Just started"><%= t('survey.justStarted') %></option>
+            <option value="Less than 1 week"><%= t('survey.lessThan1Week') %></option>
+            <option value="1-2 weeks"><%= t('survey.1to2Weeks') %></option>
+            <option value="2-4 weeks"><%= t('survey.2to4Weeks') %></option>
+            <option value="1-3 months"><%= t('survey.1to3Months') %></option>
+            <option value="More than 3 months"><%= t('survey.moreThan3Months') %></option>
           </select>
         </div>
 
         <div class="form-group">
-          <label class="form-label">Pain Level (0-10)</label>
+          <label class="form-label"><%= t('survey.painLevel') %> (0-10)</label>
           <div class="range-container">
             <input type="range" name="pain" class="range-slider" min="0" max="10" value="5" id="pain-slider">
             <span class="range-value medium" id="pain-value">5</span>
@@ -87,22 +91,22 @@
         </div>
 
         <div class="form-group">
-          <label class="form-label">Current Stage</label>
+          <label class="form-label"><%= t('survey.stage') %></label>
           <div class="toggle-group">
-            <button type="button" class="toggle-btn" data-name="stage" data-value="acute">Acute</button>
-            <button type="button" class="toggle-btn" data-name="stage" data-value="recovery">Recovery</button>
-            <button type="button" class="toggle-btn" data-name="stage" data-value="return">Return to Sport</button>
+            <button type="button" class="toggle-btn" data-name="stage" data-value="acute"><%= t('survey.acute') %></button>
+            <button type="button" class="toggle-btn" data-name="stage" data-value="recovery"><%= t('survey.recovery') %></button>
+            <button type="button" class="toggle-btn" data-name="stage" data-value="return"><%= t('survey.returnToSport') %></button>
           </div>
           <input type="hidden" name="stage" id="stage-input" value="">
         </div>
 
         <div class="form-group">
-          <label class="form-label">Notes (optional)</label>
-          <textarea name="notes" class="form-control" placeholder="Any additional details about your injury..."></textarea>
+          <label class="form-label"><%= t('survey.notes') %></label>
+          <textarea name="notes" class="form-control" placeholder="<%= t('survey.notesPlaceholder') %>"></textarea>
         </div>
       </div>
 
-      <button type="submit" class="btn btn-primary btn-block btn-lg">Save Injury</button>
+      <button type="submit" class="btn btn-primary btn-block btn-lg"><%= t('survey.submit') %></button>
     </form>
   </main>
 
@@ -113,14 +117,14 @@
           <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path>
           <polyline points="9 22 9 12 15 12 15 22"></polyline>
         </svg>
-        <span>Home</span>
+        <span><%= t('nav.home') %></span>
       </a>
       <a href="/search" class="nav-item">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
           <circle cx="11" cy="11" r="8"></circle>
           <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
         </svg>
-        <span>Search</span>
+        <span><%= t('nav.search') %></span>
       </a>
       <a href="/survey" class="nav-item add-btn">
         <div class="add-icon">
@@ -137,14 +141,14 @@
           <line x1="8" y1="2" x2="8" y2="6"></line>
           <line x1="3" y1="10" x2="21" y2="10"></line>
         </svg>
-        <span>Calendar</span>
+        <span><%= t('nav.calendar') %></span>
       </a>
       <a href="/profile" class="nav-item">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
           <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
           <circle cx="12" cy="7" r="4"></circle>
         </svg>
-        <span>Profile</span>
+        <span><%= t('nav.profile') %></span>
       </a>
     </div>
   </nav>
