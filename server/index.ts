@@ -4,7 +4,8 @@ import cookieParser from "cookie-parser";
 import path from "path";
 import fs from "fs";
 import OpenAI from "openai";
-import { initDatabase, getUser, getUserByEmail, createUser, getInjuries, getInjury, createInjury, getSurveys, getLatestSurveys, createSurvey } from "./db";
+import { initDatabase, getUser, getUserByEmail, createUser, getInjuries, getInjury, createInjury, getSurveys, getLatestSurveys, createSurvey, updateUserLanguage } from "./db";
+import { createTranslator, supportedLocales, localeNames } from "./i18n";
 
 const app = express();
 const PORT = 5000;
@@ -48,8 +49,34 @@ app.use(session({
 declare module "express-session" {
   interface SessionData {
     userId?: number;
+    locale?: string;
   }
 }
+
+// Language middleware - set translation function for all views
+app.use((req, res, next) => {
+  // Priority: 1. Session locale, 2. User preference, 3. Cookie, 4. Default 'en'
+  let locale = req.session.locale || req.cookies.locale || 'en';
+  
+  // If user is logged in and has a language preference, use it
+  if (req.session.userId) {
+    const user = getUser(req.session.userId) as any;
+    if (user && user.language) {
+      locale = user.language;
+    }
+  }
+  
+  // Validate locale
+  if (!supportedLocales.includes(locale)) {
+    locale = 'en';
+  }
+  
+  req.session.locale = locale;
+  res.locals.locale = locale;
+  res.locals.t = createTranslator(locale);
+  res.locals.locales = localeNames;
+  next();
+});
 
 function requireAuth(req: express.Request, res: express.Response, next: express.NextFunction) {
   if (!req.session.userId) {
@@ -68,6 +95,24 @@ app.get("/status", (req, res) => {
   res.json({ status: "ok" });
 });
 
+// Language switch route
+app.get("/language/:locale", (req, res) => {
+  const locale = req.params.locale;
+  if (supportedLocales.includes(locale)) {
+    req.session.locale = locale;
+    res.cookie('locale', locale, { maxAge: 365 * 24 * 60 * 60 * 1000 });
+    
+    // If user is logged in, save preference to database
+    if (req.session.userId) {
+      updateUserLanguage(req.session.userId, locale);
+    }
+  }
+  
+  // Redirect back to the referring page or home
+  const referer = req.get('Referer') || '/';
+  res.redirect(referer);
+});
+
 app.get("/", (req, res) => {
   if (req.session.userId) {
     return res.redirect("/dashboard");
@@ -83,10 +128,16 @@ app.get("/signup", (req, res) => {
 });
 
 app.post("/signup", (req, res) => {
-  const { name, email, height, weight, sport, goal } = req.body;
+  const { name, email, height, weight, sport, sportCustom, goal } = req.body;
 
   if (!name || !email) {
-    return res.render("signup", { user: null, error: "Name and email are required." });
+    return res.render("signup", { user: null, error: res.locals.t('signup.required') });
+  }
+
+  // Handle custom sport - if "Other" is selected and custom is provided, use custom
+  let finalSport = sport;
+  if (sport === 'Other' && sportCustom && sportCustom.trim()) {
+    finalSport = sportCustom.trim();
   }
 
   let user = getUserByEmail(email) as any;
@@ -97,7 +148,8 @@ app.post("/signup", (req, res) => {
   }
 
   try {
-    const userId = createUser({ email, name, height, weight, sport, goal });
+    const language = req.session.locale || 'en';
+    const userId = createUser({ email, name, height, weight, sport: finalSport, goal, language });
     req.session.userId = Number(userId);
     res.redirect("/dashboard");
   } catch (err) {
