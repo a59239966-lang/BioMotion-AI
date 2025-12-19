@@ -3,13 +3,29 @@ import { Platform } from 'react-native';
 
 const getBaseUrl = () => {
   const domain = process.env.EXPO_PUBLIC_DOMAIN;
-  if (domain) {
-    const cleanDomain = domain.replace(/:5000$/, '');
-    return `https://${cleanDomain}`;
-  }
+  
+  // On web, use relative URLs - the Express server proxies API requests
   if (Platform.OS === 'web') {
+    // For web, we need to hit Express on port 5000
+    // Use absolute URL since webview is on port 8081 (Metro)
+    if (typeof window !== 'undefined' && window.location) {
+      const hostname = window.location.hostname;
+      // In Replit dev environment, access Express via port 5000
+      if (hostname.includes('replit') || hostname.includes('kirk')) {
+        return `https://${hostname}:5000`;
+      }
+    }
     return '';
   }
+  
+  // On mobile (iOS/Android), use the domain with port 5000
+  if (domain) {
+    // Domain format is "xyz.kirk.replit.dev:5000"
+    // Use it with https to access Express server on port 5000
+    const cleanDomain = domain.replace(/:5000$/, '');
+    return `https://${cleanDomain}:5000`;
+  }
+  
   return 'http://localhost:5000';
 };
 

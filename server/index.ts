@@ -4,6 +4,7 @@ import cookieParser from "cookie-parser";
 import path from "path";
 import fs from "fs";
 import OpenAI from "openai";
+import { createProxyMiddleware } from "http-proxy-middleware";
 import {
   initDatabase,
   getUser,
@@ -53,6 +54,21 @@ app.use(express.urlencoded({ extended: true }));
 app.use(express.json());
 app.use(cookieParser());
 app.use(express.static(path.join(process.cwd(), "server", "public")));
+
+// CORS for mobile app and web app on different ports
+app.use((req, res, next) => {
+  const origin = req.headers.origin;
+  if (origin) {
+    res.header('Access-Control-Allow-Origin', origin);
+    res.header('Access-Control-Allow-Credentials', 'true');
+    res.header('Access-Control-Allow-Methods', 'GET, POST, PUT, DELETE, OPTIONS');
+    res.header('Access-Control-Allow-Headers', 'Content-Type, X-Session-Id, Authorization');
+  }
+  if (req.method === 'OPTIONS') {
+    return res.sendStatus(200);
+  }
+  next();
+});
 
 app.use(session({
   secret: process.env.SESSION_SECRET || "biomotion-secret-key-change-in-production",
@@ -967,6 +983,33 @@ IMPORTANT RULES:
     res.status(500).json({ error: "AI search failed" });
   }
 });
+
+// In development, proxy all non-API requests to Expo Metro bundler
+if (process.env.NODE_ENV === 'development') {
+  const metroProxy = createProxyMiddleware({
+    target: 'http://localhost:8081',
+    changeOrigin: true,
+    ws: true, // Enable WebSocket proxying for hot reload
+    logger: console,
+  });
+  
+  // Proxy everything that's not an API route to Metro
+  app.use((req, res, next) => {
+    // Skip API routes - they're already handled above
+    if (req.path.startsWith('/api/')) {
+      return next();
+    }
+    // Skip EJS web routes
+    if (req.path === '/' || req.path.startsWith('/signup') || req.path.startsWith('/dashboard') || 
+        req.path.startsWith('/injuries') || req.path.startsWith('/surveys') || 
+        req.path.startsWith('/history') || req.path.startsWith('/calendar') ||
+        req.path.startsWith('/logout') || req.path.startsWith('/language')) {
+      return next();
+    }
+    // Proxy to Metro for Expo assets and bundles
+    return metroProxy(req, res, next);
+  });
+}
 
 app.listen(PORT, "0.0.0.0", () => {
   console.log(`BioMotion.AI server running on port ${PORT}`);
