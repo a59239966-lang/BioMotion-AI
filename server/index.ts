@@ -31,10 +31,7 @@ import {
 import { createTranslator, localeNames, supportedLocales } from "./i18n";
 
 const app = express();
-const PORT = 5000;
-
-initDatabase();
-seedDemoData();
+const PORT = process.env.NODE_ENV === 'production' ? 8081 : 5000;
 
 const guidanceLibraryPath = path.join(process.cwd(), "server", "data", "guidanceLibrary.json");
 let guidanceLibrary: Record<string, any> = {};
@@ -671,4 +668,8 @@ app.get("/status", (req, res) => {
 
 app.listen(PORT, "0.0.0.0", () => {
   console.log(`BioMotion.AI server running on port ${PORT}`);
+  
+  // Initialize database after server starts listening for faster startup
+  initDatabase();
+  seedDemoData();
 });

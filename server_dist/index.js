@@ -716,9 +716,7 @@ var localeNames = {
 
 // server/index.ts
 var app = express();
-var PORT = 5e3;
-initDatabase();
-seedDemoData();
+var PORT = process.env.NODE_ENV === "production" ? 8081 : 5e3;
 var guidanceLibraryPath = path2.join(process.cwd(), "server", "data", "guidanceLibrary.json");
 var guidanceLibrary = {};
 try {
@@ -1248,4 +1246,6 @@ app.get("/status", (req, res) => {
 });
 app.listen(PORT, "0.0.0.0", () => {
   console.log(`BioMotion.AI server running on port ${PORT}`);
+  initDatabase();
+  seedDemoData();
 });
