@@ -203,18 +203,28 @@ export function getDailyPlan(userId: number, date: string) {
 
 export function createDailyPlan(data: {
   userId: number;
-  injuryId?: number;
+  injuryId?: number | null;
   date: string;
   planJson: string;
 }) {
-  // Delete existing plan for the date
-  db.prepare("DELETE FROM daily_plans WHERE userId = ? AND date = ?").run(data.userId, data.date);
+  // Delete existing plan and its checklist items for the date
+  const existingPlan = db.prepare("SELECT id FROM daily_plans WHERE userId = ? AND date = ?").get(data.userId, data.date) as any;
+  if (existingPlan) {
+    db.prepare("DELETE FROM checklist_items WHERE planId = ?").run(existingPlan.id);
+    db.prepare("DELETE FROM daily_plans WHERE id = ?").run(existingPlan.id);
+  }
   
   const stmt = db.prepare(`
     INSERT INTO daily_plans (userId, injuryId, date, planJson)
     VALUES (@userId, @injuryId, @date, @planJson)
   `);
-  const result = stmt.run(data);
+  // Explicitly convert undefined to null for SQLite foreign key
+  const result = stmt.run({
+    userId: data.userId,
+    injuryId: data.injuryId ?? null,
+    date: data.date,
+    planJson: data.planJson
+  });
   return result.lastInsertRowid;
 }
 
@@ -272,7 +282,7 @@ export function getDiaryEntries(userId: number, days: number = 7) {
 
 export function saveDailyDiary(data: {
   userId: number;
-  injuryId?: number;
+  injuryId?: number | null;
   date: string;
   pain: number;
   fatigue: number;
@@ -281,6 +291,12 @@ export function saveDailyDiary(data: {
   memo?: string;
 }) {
   const existing = getDailyDiary(data.userId, data.date);
+  // Normalize data with null instead of undefined
+  const normalizedData = {
+    ...data,
+    injuryId: data.injuryId ?? null,
+    memo: data.memo ?? null
+  };
   
   if (existing) {
     const stmt = db.prepare(`
@@ -288,13 +304,13 @@ export function saveDailyDiary(data: {
       SET pain = @pain, fatigue = @fatigue, sleep = @sleep, trained = @trained, memo = @memo
       WHERE userId = @userId AND date = @date
     `);
-    stmt.run(data);
+    stmt.run(normalizedData);
   } else {
     const stmt = db.prepare(`
       INSERT INTO daily_diary (userId, injuryId, date, pain, fatigue, sleep, trained, memo)
       VALUES (@userId, @injuryId, @date, @pain, @fatigue, @sleep, @trained, @memo)
     `);
-    stmt.run(data);
+    stmt.run(normalizedData);
   }
 }
 

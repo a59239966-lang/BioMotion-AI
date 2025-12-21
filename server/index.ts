@@ -847,30 +847,37 @@ app.get("/api/calendar/day/:date", apiAuth, (req, res) => {
 app.post("/api/calendar/day/:date/generate", apiAuth, (req, res) => {
   const user = res.locals.user as any;
   const date = req.params.date;
-  const activeInjury = getActiveInjury(user.id) as any;
-  const diary = getDailyDiary(user.id, date) as any;
   
-  const plan = generateRuleBasedPlan(activeInjury, diary);
-  
-  const planId = createDailyPlan({
-    userId: user.id,
-    injuryId: activeInjury?.id,
-    date,
-    planJson: JSON.stringify(plan)
-  });
-  
-  ['workout', 'recovery', 'nutrition'].forEach(category => {
-    plan[category].forEach((item: any) => {
-      createChecklistItem({
-        planId: Number(planId),
-        category,
-        title: item.title,
-        details: item.details
+  try {
+    const activeInjury = getActiveInjury(user.id) as any;
+    const diary = getDailyDiary(user.id, date) as any;
+    
+    const plan = generateRuleBasedPlan(activeInjury, diary);
+    
+    // Explicitly use null instead of undefined for foreign key
+    const planId = createDailyPlan({
+      userId: user.id,
+      injuryId: activeInjury?.id ?? null,
+      date,
+      planJson: JSON.stringify(plan)
+    });
+    
+    ['workout', 'recovery', 'nutrition'].forEach(category => {
+      plan[category].forEach((item: any) => {
+        createChecklistItem({
+          planId: Number(planId),
+          category,
+          title: item.title,
+          details: item.details
+        });
       });
     });
-  });
-  
-  res.json({ success: true });
+    
+    res.json({ success: true });
+  } catch (err: any) {
+    console.error("Generate plan error:", err);
+    res.status(500).json({ error: err.message || "Failed to generate plan" });
+  }
 });
 
 app.post("/api/calendar/day/:date/checklist", apiAuth, (req, res) => {
