@@ -115,6 +115,33 @@ export function initDatabase() {
       FOREIGN KEY (userId) REFERENCES users(id),
       FOREIGN KEY (injuryId) REFERENCES injuries(id)
     );
+
+    CREATE TABLE IF NOT EXISTS daily_plan_suggestions (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      userId INTEGER NOT NULL,
+      injuryId INTEGER,
+      date TEXT NOT NULL,
+      provider TEXT DEFAULT 'rule',
+      suggestionsJson TEXT,
+      createdAt TEXT DEFAULT (datetime('now')),
+      FOREIGN KEY (userId) REFERENCES users(id),
+      FOREIGN KEY (injuryId) REFERENCES injuries(id)
+    );
+
+    CREATE TABLE IF NOT EXISTS daily_tasks (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      userId INTEGER NOT NULL,
+      injuryId INTEGER,
+      date TEXT NOT NULL,
+      category TEXT NOT NULL,
+      title TEXT NOT NULL,
+      details TEXT,
+      isCompleted INTEGER DEFAULT 0,
+      source TEXT DEFAULT 'custom',
+      createdAt TEXT DEFAULT (datetime('now')),
+      FOREIGN KEY (userId) REFERENCES users(id),
+      FOREIGN KEY (injuryId) REFERENCES injuries(id)
+    );
   `);
 
   console.log("Database initialized successfully");
@@ -341,12 +368,92 @@ export function saveWeeklyRecap(data: {
   }
 }
 
-// Calendar helper
+// Daily Plan Suggestions functions
+export function getSuggestions(userId: number, date: string) {
+  return db.prepare("SELECT * FROM daily_plan_suggestions WHERE userId = ? AND date = ? ORDER BY createdAt DESC LIMIT 1").get(userId, date);
+}
+
+export function getSuggestionById(id: number) {
+  return db.prepare("SELECT * FROM daily_plan_suggestions WHERE id = ?").get(id);
+}
+
+export function createSuggestions(data: {
+  userId: number;
+  injuryId?: number | null;
+  date: string;
+  provider: string;
+  suggestionsJson: string;
+}) {
+  const stmt = db.prepare(`
+    INSERT INTO daily_plan_suggestions (userId, injuryId, date, provider, suggestionsJson)
+    VALUES (@userId, @injuryId, @date, @provider, @suggestionsJson)
+  `);
+  const result = stmt.run({
+    ...data,
+    injuryId: data.injuryId ?? null
+  });
+  return result.lastInsertRowid;
+}
+
+// Daily Tasks functions
+export function getDailyTasks(userId: number, date: string) {
+  return db.prepare("SELECT * FROM daily_tasks WHERE userId = ? AND date = ? ORDER BY id").all(userId, date);
+}
+
+export function getDailyTask(id: number) {
+  return db.prepare("SELECT * FROM daily_tasks WHERE id = ?").get(id);
+}
+
+export function createDailyTask(data: {
+  userId: number;
+  injuryId?: number | null;
+  date: string;
+  category: string;
+  title: string;
+  details?: string;
+  source: string;
+}) {
+  const stmt = db.prepare(`
+    INSERT INTO daily_tasks (userId, injuryId, date, category, title, details, source)
+    VALUES (@userId, @injuryId, @date, @category, @title, @details, @source)
+  `);
+  const result = stmt.run({
+    ...data,
+    injuryId: data.injuryId ?? null,
+    details: data.details ?? null
+  });
+  return result.lastInsertRowid;
+}
+
+export function toggleDailyTask(id: number) {
+  const task = getDailyTask(id) as any;
+  if (!task) return false;
+  
+  const newValue = task.isCompleted ? 0 : 1;
+  db.prepare("UPDATE daily_tasks SET isCompleted = ? WHERE id = ?").run(newValue, id);
+  return true;
+}
+
+export function deleteDailyTask(id: number) {
+  db.prepare("DELETE FROM daily_tasks WHERE id = ?").run(id);
+}
+
+// Get task status for calendar (for monthly view)
+export function getTaskStatus(userId: number, date: string) {
+  const tasks = getDailyTasks(userId, date) as any[];
+  if (tasks.length === 0) return 'none';
+  
+  const allCompleted = tasks.every(t => t.isCompleted === 1);
+  return allCompleted ? 'completed' : 'in_progress';
+}
+
+// Calendar helper - combines legacy daily_plans and new daily_tasks
 export function getCalendarData(userId: number, year: number, month: number) {
   const startDate = `${year}-${String(month).padStart(2, '0')}-01`;
   const endDate = `${year}-${String(month + 1).padStart(2, '0')}-01`;
   
-  const plans = db.prepare(`
+  // Get legacy daily_plans data
+  const legacyPlans = db.prepare(`
     SELECT date, 
            (SELECT COUNT(*) FROM checklist_items ci WHERE ci.planId = dp.id AND ci.completed = 1) as completedCount,
            (SELECT COUNT(*) FROM checklist_items ci WHERE ci.planId = dp.id) as totalCount
@@ -354,7 +461,38 @@ export function getCalendarData(userId: number, year: number, month: number) {
     WHERE userId = ? AND date >= ? AND date < ?
   `).all(userId, startDate, endDate) as any[];
   
-  return plans;
+  // Get new daily_tasks data (To-Do Mate style)
+  const taskData = db.prepare(`
+    SELECT date,
+           SUM(CASE WHEN isCompleted = 1 THEN 1 ELSE 0 END) as completedCount,
+           COUNT(*) as totalCount
+    FROM daily_tasks
+    WHERE userId = ? AND date >= ? AND date < ?
+    GROUP BY date
+  `).all(userId, startDate, endDate) as any[];
+  
+  // Merge data: combine counts from both systems
+  const dateMap = new Map<string, any>();
+  
+  legacyPlans.forEach(plan => {
+    dateMap.set(plan.date, plan);
+  });
+  
+  // Task data is added to existing or creates new entry
+  taskData.forEach(task => {
+    const existing = dateMap.get(task.date);
+    if (existing) {
+      dateMap.set(task.date, {
+        date: task.date,
+        completedCount: (existing.completedCount || 0) + (task.completedCount || 0),
+        totalCount: (existing.totalCount || 0) + (task.totalCount || 0)
+      });
+    } else {
+      dateMap.set(task.date, task);
+    }
+  });
+  
+  return Array.from(dateMap.values());
 }
 
 // Streak counter

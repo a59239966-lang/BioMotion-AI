@@ -27,7 +27,15 @@ import {
   saveWeeklyRecap,
   getCalendarData,
   getStreak,
-  seedDemoData
+  seedDemoData,
+  getSuggestions,
+  getSuggestionById,
+  createSuggestions,
+  getDailyTasks,
+  getDailyTask,
+  createDailyTask,
+  toggleDailyTask,
+  getTaskStatus
 } from "./db";
 import { createTranslator, localeNames, supportedLocales } from "./i18n";
 
@@ -390,7 +398,23 @@ app.get("/calendar/day/:date", requireAuth, (req, res) => {
   const user = res.locals.user as any;
   const date = req.params.date;
   const activeInjury = getActiveInjury(user.id) as any;
+  const error = req.query.error as string | undefined;
   
+  // Get suggestions for preview
+  const suggestionsRecord = getSuggestions(user.id, date) as any;
+  let suggestions: any[] = [];
+  if (suggestionsRecord) {
+    try {
+      suggestions = JSON.parse(suggestionsRecord.suggestionsJson);
+    } catch (e) {
+      console.error('Failed to parse suggestions:', e);
+    }
+  }
+  
+  // Get daily tasks (To-Do Mate style checklist)
+  const tasks = getDailyTasks(user.id, date) as any[];
+  
+  // Legacy: plan and checklistItems (for backward compatibility)
   const planRecord = getDailyPlan(user.id, date) as any;
   let plan = null;
   let checklistItems: any[] = [];
@@ -428,10 +452,14 @@ app.get("/calendar/day/:date", requireAuth, (req, res) => {
     formattedDate,
     plan,
     checklistItems,
+    suggestions,
+    suggestionsId: suggestionsRecord?.id,
+    tasks,
     diary,
     weeklyRecap,
     highPainWarning,
-    activeInjury
+    activeInjury,
+    error
   });
 });
 
@@ -524,7 +552,7 @@ app.post("/calendar/day/:date/regenerate", requireAuth, (req, res) => {
   }
 });
 
-// Update checklist
+// Update checklist (legacy)
 app.post("/calendar/day/:date/checklist", requireAuth, (req, res) => {
   const date = req.params.date;
   
@@ -544,6 +572,256 @@ app.post("/calendar/day/:date/checklist", requireAuth, (req, res) => {
   });
   
   res.redirect(`/calendar/day/${date}`);
+});
+
+// ==================== TO-DO MATE STYLE ROUTES ====================
+
+// Generate suggestions (preview only, not applied yet)
+app.post("/calendar/suggestions/generate/:date", requireAuth, (req, res) => {
+  const user = res.locals.user as any;
+  const date = req.params.date;
+  
+  console.log(`[Generate Suggestions] Route hit for user ${user.id}, date: ${date}`);
+  
+  try {
+    const activeInjury = getActiveInjury(user.id) as any;
+    const diary = getDailyDiary(user.id, date) as any;
+    
+    // Generate rule-based suggestions
+    const plan = generateRuleBasedPlan(activeInjury, diary);
+    
+    // Flatten suggestions with category info
+    const suggestions: any[] = [];
+    ['workout', 'recovery', 'nutrition'].forEach(category => {
+      plan[category].forEach((item: any) => {
+        suggestions.push({
+          category,
+          title: item.title,
+          details: item.details
+        });
+      });
+    });
+    
+    // Store suggestions
+    const suggestionsId = createSuggestions({
+      userId: user.id,
+      injuryId: activeInjury?.id ?? null,
+      date,
+      provider: 'rule',
+      suggestionsJson: JSON.stringify(suggestions)
+    });
+    
+    console.log(`[Generate Suggestions] Created ${suggestions.length} suggestions, ID: ${suggestionsId}`);
+    
+    res.redirect(`/calendar/day/${date}`);
+  } catch (err: any) {
+    console.error(`[Generate Suggestions] Error:`, err);
+    res.redirect(`/calendar/day/${date}?error=Failed to generate suggestions`);
+  }
+});
+
+// Apply single task from suggestions
+app.post("/calendar/tasks/apply/:suggestionId/:index", requireAuth, (req, res) => {
+  const user = res.locals.user as any;
+  const suggestionId = parseInt(req.params.suggestionId);
+  const index = parseInt(req.params.index);
+  
+  console.log(`[Apply Task] Route hit for suggestionId: ${suggestionId}, index: ${index}`);
+  
+  // Validate params
+  if (isNaN(suggestionId) || isNaN(index)) {
+    console.error(`[Apply Task] Invalid params: suggestionId=${req.params.suggestionId}, index=${req.params.index}`);
+    return res.redirect('/calendar?error=Invalid request');
+  }
+  
+  try {
+    const suggestionsRecord = getSuggestionById(suggestionId) as any;
+    if (!suggestionsRecord) {
+      console.error(`[Apply Task] Suggestion not found: ${suggestionId}`);
+      return res.redirect('/calendar?error=Suggestions not found');
+    }
+    
+    // Ownership check
+    if (suggestionsRecord.userId !== user.id) {
+      console.error(`[Apply Task] Ownership check failed: user ${user.id} != record user ${suggestionsRecord.userId}`);
+      return res.redirect('/calendar?error=Access denied');
+    }
+    
+    let suggestions: any[];
+    try {
+      suggestions = JSON.parse(suggestionsRecord.suggestionsJson);
+    } catch (parseErr) {
+      console.error(`[Apply Task] JSON parse error:`, parseErr);
+      return res.redirect(`/calendar/day/${suggestionsRecord.date}?error=Invalid suggestions data`);
+    }
+    
+    if (!Array.isArray(suggestions) || index < 0 || index >= suggestions.length) {
+      console.error(`[Apply Task] Invalid index: ${index}, suggestions length: ${suggestions?.length || 0}`);
+      return res.redirect(`/calendar/day/${suggestionsRecord.date}?error=Invalid task index`);
+    }
+    
+    const suggestion = suggestions[index];
+    if (!suggestion || !suggestion.title) {
+      console.error(`[Apply Task] Invalid suggestion at index ${index}`);
+      return res.redirect(`/calendar/day/${suggestionsRecord.date}?error=Invalid suggestion`);
+    }
+    
+    const activeInjury = getActiveInjury(user.id) as any;
+    
+    createDailyTask({
+      userId: user.id,
+      injuryId: activeInjury?.id ?? null,
+      date: suggestionsRecord.date,
+      category: suggestion.category || 'custom',
+      title: suggestion.title,
+      details: suggestion.details || null,
+      source: 'ai'
+    });
+    
+    console.log(`[Apply Task] Applied task: ${suggestion.title}`);
+    
+    res.redirect(`/calendar/day/${suggestionsRecord.date}`);
+  } catch (err: any) {
+    console.error(`[Apply Task] Error:`, err);
+    res.redirect('/calendar?error=Failed to apply task');
+  }
+});
+
+// Apply all tasks from suggestions
+app.post("/calendar/tasks/apply_all/:suggestionId", requireAuth, (req, res) => {
+  const user = res.locals.user as any;
+  const suggestionId = parseInt(req.params.suggestionId);
+  
+  console.log(`[Apply All Tasks] Route hit for suggestionId: ${suggestionId}`);
+  
+  // Validate params
+  if (isNaN(suggestionId)) {
+    console.error(`[Apply All Tasks] Invalid suggestionId: ${req.params.suggestionId}`);
+    return res.redirect('/calendar?error=Invalid request');
+  }
+  
+  try {
+    const suggestionsRecord = getSuggestionById(suggestionId) as any;
+    if (!suggestionsRecord) {
+      console.error(`[Apply All Tasks] Suggestion not found: ${suggestionId}`);
+      return res.redirect('/calendar?error=Suggestions not found');
+    }
+    
+    // Ownership check
+    if (suggestionsRecord.userId !== user.id) {
+      console.error(`[Apply All Tasks] Ownership check failed: user ${user.id} != record user ${suggestionsRecord.userId}`);
+      return res.redirect('/calendar?error=Access denied');
+    }
+    
+    let suggestions: any[];
+    try {
+      suggestions = JSON.parse(suggestionsRecord.suggestionsJson);
+    } catch (parseErr) {
+      console.error(`[Apply All Tasks] JSON parse error:`, parseErr);
+      return res.redirect(`/calendar/day/${suggestionsRecord.date}?error=Invalid suggestions data`);
+    }
+    
+    if (!Array.isArray(suggestions) || suggestions.length === 0) {
+      console.error(`[Apply All Tasks] No valid suggestions to apply`);
+      return res.redirect(`/calendar/day/${suggestionsRecord.date}?error=No suggestions to apply`);
+    }
+    
+    const activeInjury = getActiveInjury(user.id) as any;
+    let appliedCount = 0;
+    
+    suggestions.forEach((suggestion: any) => {
+      if (suggestion && suggestion.title) {
+        createDailyTask({
+          userId: user.id,
+          injuryId: activeInjury?.id ?? null,
+          date: suggestionsRecord.date,
+          category: suggestion.category || 'custom',
+          title: suggestion.title,
+          details: suggestion.details || null,
+          source: 'ai'
+        });
+        appliedCount++;
+      }
+    });
+    
+    console.log(`[Apply All Tasks] Applied ${appliedCount} tasks`);
+    
+    res.redirect(`/calendar/day/${suggestionsRecord.date}`);
+  } catch (err: any) {
+    console.error(`[Apply All Tasks] Error:`, err);
+    res.redirect('/calendar?error=Failed to apply tasks');
+  }
+});
+
+// Add custom task
+app.post("/calendar/tasks/add/:date", requireAuth, (req, res) => {
+  const user = res.locals.user as any;
+  const date = req.params.date;
+  const { category, title, details } = req.body;
+  
+  console.log(`[Add Custom Task] Route hit for date: ${date}, title: ${title}`);
+  
+  if (!title) {
+    return res.redirect(`/calendar/day/${date}?error=Task title is required`);
+  }
+  
+  try {
+    const activeInjury = getActiveInjury(user.id) as any;
+    
+    createDailyTask({
+      userId: user.id,
+      injuryId: activeInjury?.id ?? null,
+      date,
+      category: category || 'custom',
+      title,
+      details: details || null,
+      source: 'custom'
+    });
+    
+    console.log(`[Add Custom Task] Added custom task: ${title}`);
+    
+    res.redirect(`/calendar/day/${date}`);
+  } catch (err: any) {
+    console.error(`[Add Custom Task] Error:`, err);
+    res.redirect(`/calendar/day/${date}?error=Failed to add task`);
+  }
+});
+
+// Toggle task completion
+app.post("/calendar/tasks/toggle/:taskId", requireAuth, (req, res) => {
+  const user = res.locals.user as any;
+  const taskId = parseInt(req.params.taskId);
+  
+  console.log(`[Toggle Task] Route hit for taskId: ${taskId}`);
+  
+  // Validate params
+  if (isNaN(taskId)) {
+    console.error(`[Toggle Task] Invalid taskId: ${req.params.taskId}`);
+    return res.redirect('/calendar?error=Invalid request');
+  }
+  
+  try {
+    const task = getDailyTask(taskId) as any;
+    if (!task) {
+      console.error(`[Toggle Task] Task not found: ${taskId}`);
+      return res.redirect('/calendar?error=Task not found');
+    }
+    
+    // Ownership check - prevent cross-user access
+    if (task.userId !== user.id) {
+      console.error(`[Toggle Task] Ownership check failed: user ${user.id} != task user ${task.userId}`);
+      return res.redirect('/calendar?error=Access denied');
+    }
+    
+    toggleDailyTask(taskId);
+    
+    console.log(`[Toggle Task] Toggled task ${taskId} (${task.title})`);
+    
+    res.redirect(`/calendar/day/${task.date}`);
+  } catch (err: any) {
+    console.error(`[Toggle Task] Error:`, err);
+    res.redirect('/calendar?error=Failed to toggle task');
+  }
 });
 
 // Save diary

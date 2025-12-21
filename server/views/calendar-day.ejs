@@ -28,6 +28,17 @@
       <span class="disclaimer-text">This app provides general training and recovery support only. Not medical advice.</span>
     </div>
 
+    <% if (error) { %>
+    <div class="alert alert-error mb-2">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <circle cx="12" cy="12" r="10"></circle>
+        <line x1="15" y1="9" x2="9" y2="15"></line>
+        <line x1="9" y1="9" x2="15" y2="15"></line>
+      </svg>
+      <span><%= error %></span>
+    </div>
+    <% } %>
+
     <div class="flex items-center gap-2 mb-3">
       <a href="/calendar" class="btn btn-secondary btn-sm">
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
@@ -38,52 +49,114 @@
     </div>
 
     <div class="section-tabs">
-      <button class="section-tab active" data-section="plan">Daily Plan</button>
-      <button class="section-tab" data-section="checklist">Checklist</button>
+      <button class="section-tab active" data-section="tasks">Tasks</button>
+      <button class="section-tab" data-section="suggestions">Suggestions</button>
       <button class="section-tab" data-section="diary">Diary</button>
       <button class="section-tab" data-section="recap">Recap</button>
     </div>
 
-    <div id="section-plan" class="section-content">
-      <% if (plan) { %>
-        <div class="card card-sm">
-          <h4>Workout Routine</h4>
-          <% plan.workout.forEach(function(item) { %>
-            <div class="checklist-item">
-              <div class="checklist-content">
-                <div class="checklist-title"><%= item.title %></div>
-                <div class="checklist-details"><%= item.details || '' %></div>
+    <!-- TASKS SECTION (To-Do Mate Style Checklist) -->
+    <div id="section-tasks" class="section-content">
+      <% if (tasks && tasks.length > 0) { %>
+        <div class="task-list">
+          <% tasks.forEach(function(task) { %>
+            <form action="/calendar/tasks/toggle/<%= task.id %>" method="POST" class="task-form">
+              <button type="submit" class="task-item <%= task.isCompleted ? 'completed' : '' %>">
+                <div class="task-checkbox <%= task.isCompleted ? 'checked' : '' %>">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3">
+                    <polyline points="20 6 9 17 4 12"></polyline>
+                  </svg>
+                </div>
+                <div class="task-content">
+                  <div class="task-title"><%= task.title %></div>
+                  <% if (task.details) { %>
+                    <div class="task-details"><%= task.details %></div>
+                  <% } %>
+                  <div class="task-meta">
+                    <span class="task-category category-<%= task.category %>"><%= task.category %></span>
+                    <% if (task.isCompleted) { %>
+                      <span class="task-badge completed-badge">Completed</span>
+                    <% } %>
+                  </div>
+                </div>
+              </button>
+            </form>
+          <% }); %>
+        </div>
+      <% } else { %>
+        <div class="card">
+          <div class="empty-state">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" style="width:48px;height:48px;">
+              <path d="M9 11l3 3L22 4"></path>
+              <path d="M21 12v7a2 2 0 01-2 2H5a2 2 0 01-2-2V5a2 2 0 012-2h11"></path>
+            </svg>
+            <h3>No Tasks Yet</h3>
+            <p>Generate suggestions and apply them to create your task list.</p>
+          </div>
+        </div>
+      <% } %>
+
+      <!-- Add Custom Task -->
+      <div class="card card-sm mt-3">
+        <h4 class="flex items-center gap-2">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <line x1="12" y1="5" x2="12" y2="19"></line>
+            <line x1="5" y1="12" x2="19" y2="12"></line>
+          </svg>
+          Add Custom Task
+        </h4>
+        <form action="/calendar/tasks/add/<%= date %>" method="POST">
+          <div class="form-group">
+            <select name="category" class="form-control">
+              <option value="workout">Workout</option>
+              <option value="recovery">Recovery</option>
+              <option value="nutrition">Nutrition</option>
+              <option value="custom">Custom</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <input type="text" name="title" class="form-control" placeholder="Task title (required)" required>
+          </div>
+          <div class="form-group">
+            <input type="text" name="details" class="form-control" placeholder="Details (optional)">
+          </div>
+          <button type="submit" class="btn btn-primary btn-block">Add Task</button>
+        </form>
+      </div>
+    </div>
+
+    <!-- SUGGESTIONS SECTION (Preview Cards) -->
+    <div id="section-suggestions" class="section-content" style="display:none;">
+      <% if (suggestions && suggestions.length > 0) { %>
+        <% if (suggestionsId) { %>
+          <form action="/calendar/tasks/apply_all/<%= suggestionsId %>" method="POST" class="mb-2">
+            <button type="submit" class="btn btn-primary btn-block">Apply All Suggestions</button>
+          </form>
+        <% } %>
+        
+        <div class="suggestions-list">
+          <% suggestions.forEach(function(suggestion, index) { %>
+            <div class="suggestion-card">
+              <div class="suggestion-header">
+                <span class="task-category category-<%= suggestion.category %>"><%= suggestion.category %></span>
               </div>
+              <div class="suggestion-body">
+                <div class="suggestion-title"><%= suggestion.title %></div>
+                <% if (suggestion.details) { %>
+                  <div class="suggestion-details"><%= suggestion.details %></div>
+                <% } %>
+              </div>
+              <% if (suggestionsId) { %>
+                <form action="/calendar/tasks/apply/<%= suggestionsId %>/<%= index %>" method="POST">
+                  <button type="submit" class="btn btn-secondary btn-sm">Apply Task</button>
+                </form>
+              <% } %>
             </div>
           <% }); %>
         </div>
 
-        <div class="card card-sm">
-          <h4>Recovery Routine</h4>
-          <% plan.recovery.forEach(function(item) { %>
-            <div class="checklist-item">
-              <div class="checklist-content">
-                <div class="checklist-title"><%= item.title %></div>
-                <div class="checklist-details"><%= item.details || '' %></div>
-              </div>
-            </div>
-          <% }); %>
-        </div>
-
-        <div class="card card-sm">
-          <h4>Nutrition Guide</h4>
-          <% plan.nutrition.forEach(function(item) { %>
-            <div class="checklist-item">
-              <div class="checklist-content">
-                <div class="checklist-title"><%= item.title %></div>
-                <div class="checklist-details"><%= item.details || '' %></div>
-              </div>
-            </div>
-          <% }); %>
-        </div>
-
-        <form action="/calendar/day/<%= date %>/regenerate" method="POST">
-          <button type="submit" class="btn btn-secondary btn-block">Regenerate Plan</button>
+        <form action="/calendar/suggestions/generate/<%= date %>" method="POST" class="mt-3">
+          <button type="submit" class="btn btn-secondary btn-block">Regenerate Suggestions</button>
         </form>
       <% } else { %>
         <div class="card">
@@ -91,56 +164,17 @@
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" style="width:48px;height:48px;">
               <path d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"/>
             </svg>
-            <h3>No Plan Yet</h3>
-            <p>Generate a personalized plan based on your injury and recovery progress.</p>
-            <form action="/calendar/day/<%= date %>/generate" method="POST">
-              <button type="submit" class="btn btn-primary">Generate Plan</button>
+            <h3>No Suggestions</h3>
+            <p>Generate personalized task suggestions based on your injury and recovery progress.</p>
+            <form action="/calendar/suggestions/generate/<%= date %>" method="POST">
+              <button type="submit" class="btn btn-primary">Generate Suggestions</button>
             </form>
           </div>
         </div>
       <% } %>
     </div>
 
-    <div id="section-checklist" class="section-content" style="display:none;">
-      <% if (checklistItems && checklistItems.length > 0) { %>
-        <form action="/calendar/day/<%= date %>/checklist" method="POST">
-          <% checklistItems.forEach(function(item) { %>
-            <div class="checklist-item">
-              <label class="checklist-checkbox <%= item.completed ? 'checked' : '' %>">
-                <input type="checkbox" name="completed_<%= item.id %>" <%= item.completed ? 'checked' : '' %> style="display:none;">
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3">
-                  <polyline points="20 6 9 17 4 12"></polyline>
-                </svg>
-              </label>
-              <div class="checklist-content">
-                <div class="checklist-title"><%= item.title %></div>
-                <div class="checklist-details"><%= item.details || '' %></div>
-                <div class="checklist-options">
-                  <span class="checklist-option <%= item.difficulty === 'easy' ? 'selected' : '' %>" data-input="difficulty_<%= item.id %>" data-value="easy">Easy</span>
-                  <span class="checklist-option <%= item.difficulty === 'normal' ? 'selected' : '' %>" data-input="difficulty_<%= item.id %>" data-value="normal">Normal</span>
-                  <span class="checklist-option <%= item.difficulty === 'hard' ? 'selected' : '' %>" data-input="difficulty_<%= item.id %>" data-value="hard">Hard</span>
-                  <input type="hidden" name="difficulty_<%= item.id %>" value="<%= item.difficulty || '' %>">
-                </div>
-                <div class="checklist-options mt-1">
-                  <span class="checklist-option <%= item.painChange === 'lower' ? 'selected' : '' %>" data-input="pain_<%= item.id %>" data-value="lower">Less pain</span>
-                  <span class="checklist-option <%= item.painChange === 'same' ? 'selected' : '' %>" data-input="pain_<%= item.id %>" data-value="same">Same</span>
-                  <span class="checklist-option <%= item.painChange === 'higher' ? 'selected' : '' %>" data-input="pain_<%= item.id %>" data-value="higher">More pain</span>
-                  <input type="hidden" name="pain_<%= item.id %>" value="<%= item.painChange || '' %>">
-                </div>
-              </div>
-            </div>
-          <% }); %>
-          <button type="submit" class="btn btn-primary btn-block mt-2">Save Progress</button>
-        </form>
-      <% } else { %>
-        <div class="card">
-          <div class="empty-state">
-            <p>Generate a plan first to see your checklist items.</p>
-          </div>
-        </div>
-      <% } %>
-    </div>
-
+    <!-- DIARY SECTION -->
     <div id="section-diary" class="section-content" style="display:none;">
       <form action="/calendar/day/<%= date %>/diary" method="POST">
         <div class="card">
@@ -187,6 +221,7 @@
       </form>
     </div>
 
+    <!-- RECAP SECTION -->
     <div id="section-recap" class="section-content" style="display:none;">
       <% if (weeklyRecap) { %>
         <div class="ai-card">
@@ -295,23 +330,6 @@
         document.querySelectorAll('.trained-btn').forEach(b => b.classList.remove('active'));
         this.classList.add('active');
         document.getElementById('trained-input').value = this.dataset.value;
-      });
-    });
-
-    document.querySelectorAll('.checklist-option').forEach(opt => {
-      opt.addEventListener('click', function() {
-        const inputName = this.dataset.input;
-        this.parentElement.querySelectorAll('.checklist-option').forEach(o => o.classList.remove('selected'));
-        this.classList.add('selected');
-        document.querySelector('input[name="' + inputName + '"]').value = this.dataset.value;
-      });
-    });
-
-    document.querySelectorAll('.checklist-checkbox').forEach(cb => {
-      cb.addEventListener('click', function() {
-        this.classList.toggle('checked');
-        const input = this.querySelector('input');
-        input.checked = this.classList.contains('checked');
       });
     });
   </script>

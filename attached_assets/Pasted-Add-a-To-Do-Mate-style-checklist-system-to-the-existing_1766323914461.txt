@@ -1,0 +1,172 @@
+Add a To Do Mate–style checklist system to the existing BioMotion.AI calendar,
+including AI plan generation, task application, completion toggling, and calendar status tracking.
+
+====================
+GOAL USER EXPERIENCE
+====================
+
+On /calendar/day/:date:
+
+1. User clicks "Generate plan"
+2. The app generates AI or rule-based task suggestions but does NOT apply them yet
+3. Suggestions are shown in preview cards, each with:
+   - Category
+   - Title
+   - Details
+   - "Apply task" button
+4. Clicking "Apply task" adds that task to the day checklist
+5. Clicking "Apply all" adds all suggested tasks
+6. User can also click a "+" button to add a custom task
+7. Checklist items are clickable
+8. Clicking a checklist item toggles completion state visually and in DB
+9. Completion persists after refresh
+10. Calendar month view shows:
+    - No tasks
+    - In progress
+    - Completed
+
+====================
+IMPORTANT SAFETY
+====================
+
+- General guidance only
+- No diagnosis
+- No treatment claims
+- No supplement dosage
+- Add disclaimer text where appropriate
+
+====================
+DATABASE STRUCTURE
+====================
+
+daily_plan_suggestions
+- id
+- userId
+- injuryId
+- date (YYYY-MM-DD)
+- provider (rule | ai)
+- suggestionsJson (text)
+- createdAt
+
+daily_tasks
+- id
+- userId
+- injuryId
+- date (YYYY-MM-DD)
+- category (workout | recovery | nutrition | custom)
+- title
+- details
+- isCompleted (int, default 0)
+- source (ai | custom)
+- createdAt
+
+====================
+ROUTES
+====================
+
+GET /calendar/day/:date
+Render sections:
+A. Suggestions Preview
+B. Day Checklist
+C. Diary Entry (existing)
+
+--------------------
+Generate Suggestions
+--------------------
+POST /calendar/suggestions/generate/:date
+
+- Generate suggestions only
+- Do NOT insert into daily_tasks yet
+- Use rule-based generator first
+- If OPENAI key exists, generate better suggestions
+- Return JSON only
+- Store result in daily_plan_suggestions
+- Log: "generate route hit"
+
+--------------------
+Apply Single Task
+--------------------
+POST /calendar/tasks/apply/:suggestionId/:index
+
+- Take one item from suggestionsJson by index
+- Insert into daily_tasks
+- source = ai
+- Log: "apply task route hit"
+
+--------------------
+Apply All Tasks
+--------------------
+POST /calendar/tasks/apply_all/:suggestionId
+
+- Insert all suggestion items into daily_tasks
+- source = ai
+
+--------------------
+Add Custom Task (+ Button)
+--------------------
+POST /calendar/tasks/add/:date
+
+Form fields:
+- category dropdown
+- title (required)
+- details (optional)
+
+Insert into daily_tasks with:
+- source = custom
+
+--------------------
+Toggle Task Completion
+--------------------
+POST /calendar/tasks/toggle/:taskId
+
+- Verify task belongs to user
+- Toggle isCompleted (0 ↔ 1)
+- Redirect back to /calendar/day/:date
+- Log: "toggle route hit"
+
+====================
+CHECKLIST UI BEHAVIOR
+====================
+
+- Render each task as a clickable row wrapped in a POST form
+- Entire row toggles completion
+- If isCompleted:
+  - Line-through text
+  - Lower opacity
+  - Green "Completed" badge
+- Mobile friendly tap targets
+
+====================
+CALENDAR STATUS LOGIC
+====================
+
+- No tasks → No tasks
+- At least 1 task and all completed → Completed
+- Otherwise → In progress
+
+Show badges on calendar month view.
+
+====================
+DEFENSIVE CODING
+====================
+
+- If suggestionsJson fails to parse:
+  - Show error banner
+  - Allow regenerate
+- Add console logs for:
+  - generate route
+  - apply route
+  - toggle route
+
+====================
+OUTPUT REQUIREMENTS
+====================
+
+- Update SQLite schema
+- Update Express routes
+- Update EJS templates
+- Update CSS
+- Explain where:
+  - Generate plan button lives
+  - Apply buttons live
+  - "+" custom task button lives
