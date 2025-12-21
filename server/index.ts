@@ -91,11 +91,26 @@ declare module "express-session" {
   }
 }
 
+// Language middleware: sets req.lang based on DB, cookie, or default
+// Priority: 1. Logged-in user's DB language, 2. Cookie, 3. Default 'en'
 app.use((req, res, next) => {
-  const locale = (req.cookies.locale && supportedLocales.includes(req.cookies.locale)) 
-    ? req.cookies.locale 
-    : 'en';
+  let locale = 'en';
+  
+  // Check if user is logged in and has language preference in DB
+  if (req.session.userId) {
+    const user = getUser(req.session.userId) as any;
+    if (user && user.language && supportedLocales.includes(user.language)) {
+      locale = user.language;
+    }
+  }
+  
+  // Fallback to cookie if no DB preference
+  if (locale === 'en' && req.cookies.locale && supportedLocales.includes(req.cookies.locale)) {
+    locale = req.cookies.locale;
+  }
+  
   res.locals.locale = locale;
+  res.locals.lang = locale; // Alias for templates
   res.locals.t = createTranslator(locale);
   res.locals.localeNames = localeNames;
   res.locals.supportedLocales = supportedLocales;
@@ -108,6 +123,42 @@ app.get("/language/:locale", (req, res) => {
     res.cookie("locale", locale, { maxAge: 365 * 24 * 60 * 60 * 1000 });
   }
   res.redirect(req.get("Referer") || "/");
+});
+
+// Language settings routes (accessible without full onboarding)
+// POST /settings/language - Update language preference
+app.post("/settings/language", (req, res) => {
+  const { language } = req.body;
+  
+  if (!language || !supportedLocales.includes(language)) {
+    return res.status(400).json({ ok: false, error: "Invalid language" });
+  }
+  
+  // Always set cookie for persistence
+  res.cookie("locale", language, { maxAge: 365 * 24 * 60 * 60 * 1000 });
+  
+  // If user is logged in, save to database
+  if (req.session.userId) {
+    updateUser(req.session.userId, { language });
+  }
+  
+  res.json({ ok: true });
+});
+
+// GET /settings/language - Get current language
+app.get("/settings/language", (req, res) => {
+  let language = 'en';
+  
+  if (req.session.userId) {
+    const user = getUser(req.session.userId) as any;
+    if (user && user.language) {
+      language = user.language;
+    }
+  } else if (req.cookies.locale && supportedLocales.includes(req.cookies.locale)) {
+    language = req.cookies.locale;
+  }
+  
+  res.json({ language });
 });
 
 function requireAuth(req: express.Request, res: express.Response, next: express.NextFunction) {

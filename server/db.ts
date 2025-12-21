@@ -23,7 +23,7 @@ export function initDatabase() {
   `);
 
   // Add columns if they don't exist (for existing databases)
-  const userColumns = ['age', 'injuryStartDate', 'onboardingCompleted'];
+  const userColumns = ['age', 'injuryStartDate', 'onboardingCompleted', 'language'];
   try {
     const tableInfo = db.prepare("PRAGMA table_info(users)").all() as any[];
     for (const col of userColumns) {
@@ -35,6 +35,8 @@ export function initDatabase() {
           db.exec("ALTER TABLE users ADD COLUMN injuryStartDate TEXT");
         } else if (col === 'onboardingCompleted') {
           db.exec("ALTER TABLE users ADD COLUMN onboardingCompleted INTEGER DEFAULT 0");
+        } else if (col === 'language') {
+          db.exec("ALTER TABLE users ADD COLUMN language TEXT DEFAULT 'en'");
         }
       }
     }
@@ -173,6 +175,7 @@ export function updateUser(id: number, data: {
   goal?: string;
   injuryStartDate?: string;
   onboardingCompleted?: boolean;
+  language?: string;
 }) {
   const fields: string[] = [];
   const values: any[] = [];
@@ -185,6 +188,7 @@ export function updateUser(id: number, data: {
   if (data.goal !== undefined) { fields.push("goal = ?"); values.push(data.goal); }
   if (data.injuryStartDate !== undefined) { fields.push("injuryStartDate = ?"); values.push(data.injuryStartDate); }
   if (data.onboardingCompleted !== undefined) { fields.push("onboardingCompleted = ?"); values.push(data.onboardingCompleted ? 1 : 0); }
+  if (data.language !== undefined) { fields.push("language = ?"); values.push(data.language); }
   
   if (fields.length === 0) return;
   

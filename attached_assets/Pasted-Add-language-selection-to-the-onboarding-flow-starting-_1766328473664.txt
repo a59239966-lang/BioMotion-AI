@@ -1,0 +1,77 @@
+Add language selection to the onboarding flow, starting from Step 1 screen.
+
+Goal
+On the onboarding Step 1 page, allow the user to choose a language (Korean or English).
+The choice must persist across sessions and apply to all onboarding text and main app UI labels.
+
+UI requirements
+On Step 1 screen, place a small language switch at the top right near the header:
+- Buttons or segmented control: EN | KR
+- The selected language is visually highlighted
+- Default language: English
+- If browser/device language is Korean, default to Korean
+
+Persistence
+Store language preference in BOTH:
+1 Database (preferred)
+2 Local storage or session (as fallback)
+
+Database changes
+Update users table:
+- language text default 'en'  (values: 'en', 'ko')
+
+If there is no users table field, add a migration to add it.
+
+Backend
+Create route:
+POST /settings/language
+Body: { language: 'en' | 'ko' }
+This updates the logged in user's language field in DB.
+Return { ok: true }.
+
+Also add:
+GET /settings/language
+Returns current language from DB for the logged in user.
+
+Middleware
+Add a middleware that sets req.lang for every request:
+- If user is logged in and has language in DB, use that
+- Else if cookie or local storage is available, use that
+- Else default to 'en'
+Expose req.lang to templates.
+
+Templates and i18n system
+Implement a simple dictionary based translation system:
+Create a file like /server/i18n.js with a function t(key, lang).
+Example keys:
+app_disclaimer
+onboarding_step_label
+tell_us_about_yourself
+this_info_helps
+age
+height_cm
+weight_kg
+continue
+and any other strings used on onboarding pages
+
+Update Step 1 template:
+Replace hardcoded text with t('key', lang)
+
+Front end behavior
+When user clicks EN or KR:
+- Send POST /settings/language with selected language
+- Refresh or re render the page to apply translations
+
+Onboarding integration
+The language choice must work even if onboarding is not complete.
+So the onboarding page must not require onboardingCompleted to access language route.
+
+Deliverables
+1 DB migration adding users.language
+2 i18n helper file with EN and KR dictionaries
+3 Update onboarding Step 1 UI to include language toggle
+4 Update Step 1 strings to use translation keys
+5 Add language setting routes and middleware
+6 Add comments explaining where language toggle lives and how strings are translated
+
+Use clean modern dark UI consistent with existing BioMotion.AI styling.

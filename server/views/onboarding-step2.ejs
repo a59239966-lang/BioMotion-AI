@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="<%= lang %>">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
@@ -15,10 +15,16 @@
         <line x1="12" y1="8" x2="12" y2="12"></line>
         <line x1="12" y1="16" x2="12.01" y2="16"></line>
       </svg>
-      <span class="disclaimer-text">This app provides general training and recovery support only. Not medical advice.</span>
+      <span class="disclaimer-text"><%= t('common.disclaimer') %></span>
     </div>
 
     <div class="onboarding-header">
+      <!-- Language Toggle -->
+      <div class="language-toggle">
+        <button type="button" class="lang-btn <%= lang === 'en' ? 'active' : '' %>" onclick="setLanguage('en')">EN</button>
+        <button type="button" class="lang-btn <%= lang === 'ko' ? 'active' : '' %>" onclick="setLanguage('ko')">KR</button>
+      </div>
+
       <div class="logo-large">Bio<span>Motion</span>.AI</div>
       <div class="onboarding-progress">
         <div class="progress-step completed">
@@ -29,7 +35,7 @@
         <div class="progress-line active"></div>
         <div class="progress-step active">2</div>
       </div>
-      <p class="onboarding-subtitle">Step 2 of 2: Injury Information</p>
+      <p class="onboarding-subtitle"><%= t('onboarding.step2Title') %></p>
     </div>
 
     <% if (typeof error !== 'undefined' && error) { %>
@@ -37,81 +43,81 @@
     <% } %>
 
     <form action="/onboarding/step2" method="POST" class="card onboarding-form">
-      <h2>What are you recovering from?</h2>
-      <p class="form-hint">This helps us create a personalized recovery plan for you.</p>
+      <h2><%= t('onboarding.whatRecoveringFrom') %></h2>
+      <p class="form-hint"><%= t('onboarding.injuryHelps') %></p>
 
       <div class="form-group">
-        <label for="bodyPart">Injured Body Part</label>
+        <label for="bodyPart"><%= t('onboarding.injuredBodyPart') %></label>
         <select id="bodyPart" name="bodyPart" required>
-          <option value="">Select body part</option>
-          <option value="Knee">Knee</option>
-          <option value="Shoulder">Shoulder</option>
-          <option value="Ankle">Ankle</option>
-          <option value="Back">Back</option>
-          <option value="Hamstring">Hamstring</option>
-          <option value="Hip">Hip</option>
-          <option value="Calf">Calf</option>
-          <option value="Elbow">Elbow</option>
-          <option value="Wrist">Wrist</option>
-          <option value="Other">Other</option>
+          <option value=""><%= t('onboarding.selectBodyPart') %></option>
+          <option value="Knee"><%= t('bodyParts.Knee') %></option>
+          <option value="Shoulder"><%= t('bodyParts.Shoulder') %></option>
+          <option value="Ankle"><%= t('bodyParts.Ankle') %></option>
+          <option value="Back"><%= t('bodyParts.Back') %></option>
+          <option value="Hamstring"><%= t('bodyParts.Hamstring') %></option>
+          <option value="Hip"><%= t('bodyParts.Hip') %></option>
+          <option value="Calf"><%= t('bodyParts.Calf') %></option>
+          <option value="Elbow"><%= t('bodyParts.Elbow') %></option>
+          <option value="Wrist"><%= t('bodyParts.Wrist') %></option>
+          <option value="Other"><%= t('bodyParts.Other') %></option>
         </select>
       </div>
 
       <div class="form-group">
-        <label for="side">Side (optional)</label>
+        <label for="side"><%= t('onboarding.sideOptional') %></label>
         <select id="side" name="side">
-          <option value="">Not applicable</option>
-          <option value="Left">Left</option>
-          <option value="Right">Right</option>
-          <option value="Both">Both</option>
+          <option value=""><%= t('onboarding.notApplicable') %></option>
+          <option value="Left"><%= t('onboarding.left') %></option>
+          <option value="Right"><%= t('onboarding.right') %></option>
+          <option value="Both"><%= t('onboarding.both') %></option>
         </select>
       </div>
 
       <div class="form-group">
-        <label for="startDate">When did it start?</label>
+        <label for="startDate"><%= t('onboarding.whenDidItStart') %></label>
         <input type="date" id="startDate" name="startDate" required>
       </div>
 
       <div class="form-group">
-        <label for="duration">How long has it been?</label>
+        <label for="duration"><%= t('onboarding.howLong') %></label>
         <select id="duration" name="duration" required>
-          <option value="">Select duration</option>
-          <option value="less_than_2_weeks">Less than 2 weeks</option>
-          <option value="1_month">About 1 month</option>
-          <option value="3_months">About 3 months</option>
-          <option value="longer">Longer than 3 months</option>
+          <option value=""><%= t('onboarding.selectDuration') %></option>
+          <option value="less_than_2_weeks"><%= t('onboarding.lessThan2Weeks') %></option>
+          <option value="1_month"><%= t('onboarding.about1Month') %></option>
+          <option value="3_months"><%= t('onboarding.about3Months') %></option>
+          <option value="longer"><%= t('onboarding.longerThan3Months') %></option>
         </select>
       </div>
 
       <div class="form-group">
-        <label for="pain">Current Pain Level (0-10)</label>
+        <label for="pain"><%= t('onboarding.currentPainLevel') %></label>
         <div class="pain-slider">
           <input type="range" id="pain" name="pain" min="0" max="10" value="5" oninput="updatePainLabel(this.value)">
           <div class="pain-labels">
-            <span>0 - No pain</span>
+            <span>0 - <%= t('onboarding.noPain') %></span>
             <span id="painValue">5</span>
-            <span>10 - Severe</span>
+            <span>10 - <%= t('onboarding.severe') %></span>
           </div>
         </div>
       </div>
 
       <div class="form-group">
-        <label for="stage">Current Stage</label>
+        <label for="stage"><%= t('onboarding.currentStage') %></label>
         <select id="stage" name="stage" required>
-          <option value="">Select stage</option>
-          <option value="acute">Acute (initial injury, high pain)</option>
-          <option value="recovery">Recovery (healing, moderate pain)</option>
-          <option value="return_to_activity">Return to Activity (rebuilding strength)</option>
+          <option value=""><%= t('onboarding.selectStage') %></option>
+          <option value="acute"><%= t('onboarding.acute') %></option>
+          <option value="recovery"><%= t('onboarding.recovery') %></option>
+          <option value="return_to_activity"><%= t('onboarding.returnToActivity') %></option>
         </select>
       </div>
 
       <div class="form-group">
-        <label for="notes">Notes (optional)</label>
-        <textarea id="notes" name="notes" rows="3" placeholder="Describe how it happened, symptoms, etc."></textarea>
+        <label for="notes"><%= t('onboarding.notesOptional') %></label>
+        <textarea id="notes" name="notes" rows="3" placeholder="<%= t('onboarding.notesPlaceholder') %>"></textarea>
       </div>
 
       <button type="submit" class="btn btn-primary btn-large">
-        Start My Recovery
+        <%= t('onboarding.startMyRecovery') %>
         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
           <polyline points="9 18 15 12 9 6"></polyline>
         </svg>
@@ -129,12 +135,42 @@
     .onboarding-header {
       text-align: center;
       margin-bottom: 24px;
+      position: relative;
+    }
+    .language-toggle {
+      position: absolute;
+      top: 0;
+      right: 0;
+      display: flex;
+      gap: 4px;
+      background: #1A1A1A;
+      border-radius: 8px;
+      padding: 4px;
+    }
+    .lang-btn {
+      background: transparent;
+      border: none;
+      color: #888;
+      font-size: 12px;
+      font-weight: 600;
+      padding: 6px 12px;
+      border-radius: 6px;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+    .lang-btn:hover {
+      color: #fff;
+    }
+    .lang-btn.active {
+      background: #22C55E;
+      color: #fff;
     }
     .logo-large {
       font-size: 28px;
       font-weight: 700;
       color: #fff;
       margin-bottom: 20px;
+      margin-top: 40px;
     }
     .logo-large span {
       color: #22C55E;
@@ -220,6 +256,16 @@
     }
     
     document.getElementById('startDate').valueAsDate = new Date();
+    
+    function setLanguage(lang) {
+      fetch('/settings/language', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ language: lang })
+      }).then(() => {
+        window.location.reload();
+      });
+    }
   </script>
 </body>
 </html>

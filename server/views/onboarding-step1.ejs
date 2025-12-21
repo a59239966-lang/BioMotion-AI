@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="<%= lang %>">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
@@ -15,17 +15,23 @@
         <line x1="12" y1="8" x2="12" y2="12"></line>
         <line x1="12" y1="16" x2="12.01" y2="16"></line>
       </svg>
-      <span class="disclaimer-text">This app provides general training and recovery support only. Not medical advice.</span>
+      <span class="disclaimer-text"><%= t('common.disclaimer') %></span>
     </div>
 
     <div class="onboarding-header">
+      <!-- Language Toggle: EN | KR buttons at top right -->
+      <div class="language-toggle">
+        <button type="button" class="lang-btn <%= lang === 'en' ? 'active' : '' %>" onclick="setLanguage('en')">EN</button>
+        <button type="button" class="lang-btn <%= lang === 'ko' ? 'active' : '' %>" onclick="setLanguage('ko')">KR</button>
+      </div>
+
       <div class="logo-large">Bio<span>Motion</span>.AI</div>
       <div class="onboarding-progress">
         <div class="progress-step active">1</div>
         <div class="progress-line"></div>
         <div class="progress-step">2</div>
       </div>
-      <p class="onboarding-subtitle">Step 1 of 2: Basic Information</p>
+      <p class="onboarding-subtitle"><%= t('onboarding.step1Title') %></p>
     </div>
 
     <% if (typeof error !== 'undefined' && error) { %>
@@ -33,26 +39,26 @@
     <% } %>
 
     <form action="/onboarding/step1" method="POST" class="card onboarding-form">
-      <h2>Tell us about yourself</h2>
-      <p class="form-hint">This information helps us personalize your recovery plan.</p>
+      <h2><%= t('onboarding.tellUsAboutYourself') %></h2>
+      <p class="form-hint"><%= t('onboarding.thisInfoHelps') %></p>
 
       <div class="form-group">
-        <label for="age">Age</label>
-        <input type="number" id="age" name="age" min="10" max="100" placeholder="Your age" required>
+        <label for="age"><%= t('onboarding.age') %></label>
+        <input type="number" id="age" name="age" min="10" max="100" placeholder="<%= t('onboarding.agePlaceholder') %>" required>
       </div>
 
       <div class="form-group">
-        <label for="height">Height (cm)</label>
+        <label for="height"><%= t('onboarding.heightCm') %></label>
         <input type="number" id="height" name="height" min="100" max="250" placeholder="175" required>
       </div>
 
       <div class="form-group">
-        <label for="weight">Weight (kg)</label>
+        <label for="weight"><%= t('onboarding.weightKg') %></label>
         <input type="number" id="weight" name="weight" min="30" max="200" placeholder="70" required>
       </div>
 
       <button type="submit" class="btn btn-primary btn-large">
-        Continue
+        <%= t('common.continue') %>
         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
           <polyline points="9 18 15 12 9 6"></polyline>
         </svg>
@@ -70,12 +76,43 @@
     .onboarding-header {
       text-align: center;
       margin-bottom: 24px;
+      position: relative;
+    }
+    /* Language Toggle Styles */
+    .language-toggle {
+      position: absolute;
+      top: 0;
+      right: 0;
+      display: flex;
+      gap: 4px;
+      background: #1A1A1A;
+      border-radius: 8px;
+      padding: 4px;
+    }
+    .lang-btn {
+      background: transparent;
+      border: none;
+      color: #888;
+      font-size: 12px;
+      font-weight: 600;
+      padding: 6px 12px;
+      border-radius: 6px;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+    .lang-btn:hover {
+      color: #fff;
+    }
+    .lang-btn.active {
+      background: #22C55E;
+      color: #fff;
     }
     .logo-large {
       font-size: 28px;
       font-weight: 700;
       color: #fff;
       margin-bottom: 20px;
+      margin-top: 40px;
     }
     .logo-large span {
       color: #22C55E;
@@ -134,5 +171,18 @@
       gap: 8px;
     }
   </style>
+
+  <script>
+    // Language toggle: POST to /settings/language and reload
+    function setLanguage(lang) {
+      fetch('/settings/language', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ language: lang })
+      }).then(() => {
+        window.location.reload();
+      });
+    }
+  </script>
 </body>
 </html>
