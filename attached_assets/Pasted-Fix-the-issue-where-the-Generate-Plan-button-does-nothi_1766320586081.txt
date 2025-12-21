@@ -1,0 +1,52 @@
+Fix the issue where the "Generate Plan" button does nothing in the BioMotion.AI Replit app.
+
+Goal
+When the user clicks Generate Plan on the calendar day page, it must send a POST request, create a daily plan, create checklist items, and then redirect back to /calendar/day/:date with the new plan visible.
+
+Step 1: Ensure the button actually triggers a POST
+On GET /calendar/day/:date, implement the Generate Plan button as a real HTML form:
+<form method="POST" action="/calendar/generate/<%= date %>">
+  <button type="submit">Generate Plan</button>
+</form>
+Do not use a plain button without submit.
+If using JS fetch, add proper event listener and show loading state.
+
+Step 2: Confirm backend route exists and matches
+Create or fix this exact route:
+POST /calendar/generate/:date
+The frontend action URL must match it exactly.
+
+Step 3: Add server side logging and visible error messages
+Inside POST /calendar/generate/:date:
+- console.log when the route is hit
+- console.log userId and date
+- Wrap logic in try/catch
+- If an error happens, do not fail silently
+  Render the same calendar day page with an error banner that shows a short message.
+
+Step 4: Validate required data before generating
+Before generating:
+- check session userId exists
+- check active injury exists
+If missing, redirect to /survey with a flash style message or show an inline warning.
+
+Step 5: Ensure DB writes happen
+After generating a plan:
+- insert into daily_plans
+- insert related rows into checklist_items
+Then redirect:
+res.redirect(`/calendar/day/${date}`)
+
+Step 6: Prevent duplicate plan confusion
+If a plan for that user and date already exists:
+- either overwrite it after deleting old checklist items
+- or show a message "Plan already exists" with a Regenerate button that overwrites
+
+Step 7: UI feedback
+On click, show a loading state:
+"Generating..."
+Disable the button while request is running.
+
+Deliverables
+Update the calendar day EJS template and server routes so the button always works.
+Explain the root cause you found (form not submitting, route mismatch, or server error).

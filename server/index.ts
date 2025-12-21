@@ -439,62 +439,89 @@ app.get("/calendar/day/:date", requireAuth, (req, res) => {
 app.post("/calendar/day/:date/generate", requireAuth, async (req, res) => {
   const user = res.locals.user as any;
   const date = req.params.date;
-  const activeInjury = getActiveInjury(user.id) as any;
-  const diary = getDailyDiary(user.id, date) as any;
   
-  const plan = generateRuleBasedPlan(activeInjury, diary);
+  console.log(`[Web Generate Plan] User ${user.id}, date: ${date}`);
   
-  // Store plan
-  const planId = createDailyPlan({
-    userId: user.id,
-    injuryId: activeInjury?.id,
-    date,
-    planJson: JSON.stringify(plan)
-  });
-  
-  // Create checklist items
-  ['workout', 'recovery', 'nutrition'].forEach(category => {
-    plan[category].forEach((item: any) => {
-      createChecklistItem({
-        planId: Number(planId),
-        category,
-        title: item.title,
-        details: item.details
+  try {
+    const activeInjury = getActiveInjury(user.id) as any;
+    const diary = getDailyDiary(user.id, date) as any;
+    
+    console.log(`[Web Generate Plan] Active injury: ${activeInjury?.id || 'none'}, Diary: ${diary ? 'exists' : 'none'}`);
+    
+    const plan = generateRuleBasedPlan(activeInjury, diary);
+    
+    console.log(`[Web Generate Plan] Generated plan with ${plan.workout.length} workout, ${plan.recovery.length} recovery, ${plan.nutrition.length} nutrition items`);
+    
+    // Store plan - use null for undefined injuryId to satisfy foreign key constraint
+    const planId = createDailyPlan({
+      userId: user.id,
+      injuryId: activeInjury?.id ?? null,
+      date,
+      planJson: JSON.stringify(plan)
+    });
+    
+    console.log(`[Web Generate Plan] Created plan ID: ${planId}`);
+    
+    // Create checklist items
+    ['workout', 'recovery', 'nutrition'].forEach(category => {
+      plan[category].forEach((item: any) => {
+        createChecklistItem({
+          planId: Number(planId),
+          category,
+          title: item.title,
+          details: item.details
+        });
       });
     });
-  });
-  
-  res.redirect(`/calendar/day/${date}`);
+    
+    console.log(`[Web Generate Plan] Created checklist items successfully`);
+    
+    res.redirect(`/calendar/day/${date}`);
+  } catch (err: any) {
+    console.error(`[Web Generate Plan] Error:`, err);
+    res.redirect(`/calendar/day/${date}?error=Failed to generate plan`);
+  }
 });
 
 // Regenerate plan
 app.post("/calendar/day/:date/regenerate", requireAuth, (req, res) => {
   const user = res.locals.user as any;
   const date = req.params.date;
-  const activeInjury = getActiveInjury(user.id) as any;
-  const diary = getDailyDiary(user.id, date) as any;
   
-  const plan = generateRuleBasedPlan(activeInjury, diary);
+  console.log(`[Web Regenerate Plan] User ${user.id}, date: ${date}`);
   
-  const planId = createDailyPlan({
-    userId: user.id,
-    injuryId: activeInjury?.id,
-    date,
-    planJson: JSON.stringify(plan)
-  });
-  
-  ['workout', 'recovery', 'nutrition'].forEach(category => {
-    plan[category].forEach((item: any) => {
-      createChecklistItem({
-        planId: Number(planId),
-        category,
-        title: item.title,
-        details: item.details
+  try {
+    const activeInjury = getActiveInjury(user.id) as any;
+    const diary = getDailyDiary(user.id, date) as any;
+    
+    const plan = generateRuleBasedPlan(activeInjury, diary);
+    
+    // Store plan - use null for undefined injuryId
+    const planId = createDailyPlan({
+      userId: user.id,
+      injuryId: activeInjury?.id ?? null,
+      date,
+      planJson: JSON.stringify(plan)
+    });
+    
+    console.log(`[Web Regenerate Plan] Created plan ID: ${planId}`);
+    
+    ['workout', 'recovery', 'nutrition'].forEach(category => {
+      plan[category].forEach((item: any) => {
+        createChecklistItem({
+          planId: Number(planId),
+          category,
+          title: item.title,
+          details: item.details
+        });
       });
     });
-  });
-  
-  res.redirect(`/calendar/day/${date}`);
+    
+    res.redirect(`/calendar/day/${date}`);
+  } catch (err: any) {
+    console.error(`[Web Regenerate Plan] Error:`, err);
+    res.redirect(`/calendar/day/${date}?error=Failed to regenerate plan`);
+  }
 });
 
 // Update checklist
@@ -808,19 +835,7 @@ app.post("/api/injuries", apiAuth, (req, res) => {
   res.json({ id: injuryId });
 });
 
-// Calendar API
-app.get("/api/calendar/:year/:month", apiAuth, (req, res) => {
-  const user = res.locals.user as any;
-  const year = parseInt(req.params.year);
-  const month = parseInt(req.params.month);
-  
-  const calendarData = getCalendarData(user.id, year, month);
-  const days = generateCalendarDays(year, month, calendarData);
-  const streak = getStreak(user.id);
-
-  res.json({ days, streak });
-});
-
+// Calendar API - Note: More specific routes must come first
 app.get("/api/calendar/day/:date", apiAuth, (req, res) => {
   const user = res.locals.user as any;
   const date = req.params.date;
@@ -963,6 +978,19 @@ app.post("/api/calendar/day/:date/recap", apiAuth, async (req, res) => {
   });
   
   res.json({ recapText });
+});
+
+// Monthly calendar - must come after more specific /day routes
+app.get("/api/calendar/:year/:month", apiAuth, (req, res) => {
+  const user = res.locals.user as any;
+  const year = parseInt(req.params.year);
+  const month = parseInt(req.params.month);
+  
+  const calendarData = getCalendarData(user.id, year, month);
+  const days = generateCalendarDays(year, month, calendarData);
+  const streak = getStreak(user.id);
+
+  res.json({ days, streak });
 });
 
 // Search API
