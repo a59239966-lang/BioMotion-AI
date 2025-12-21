@@ -826,15 +826,22 @@ app.get("/api/calendar/day/:date", apiAuth, (req, res) => {
   const date = req.params.date;
   const activeInjury = getActiveInjury(user.id) as any;
   
+  console.log(`[GET Day] User ${user.id}, date: ${date}`);
+  
   const planRecord = getDailyPlan(user.id, date) as any;
   let plan = null;
   let checklist: any[] = [];
+  
+  console.log(`[GET Day] Plan record: ${planRecord ? `ID ${planRecord.id}` : 'null'}`);
   
   if (planRecord) {
     try {
       plan = JSON.parse(planRecord.planJson);
       checklist = getChecklistItems(planRecord.id) as any[];
-    } catch (e) {}
+      console.log(`[GET Day] Plan parsed successfully, checklist items: ${checklist.length}`);
+    } catch (e) {
+      console.log(`[GET Day] Error parsing plan: ${e}`);
+    }
   }
   
   const diary = getDailyDiary(user.id, date);
