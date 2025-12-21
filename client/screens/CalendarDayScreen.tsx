@@ -32,7 +32,9 @@ export function CalendarDayScreen() {
 
   const loadData = async () => {
     try {
+      console.log('Loading data for date:', date);
       const response = await api.calendar.day(date);
+      console.log('Received response:', JSON.stringify(response, null, 2).substring(0, 500));
       setData(response);
       if (response.diary) {
         setDiaryPain(response.diary.pain);
@@ -61,8 +63,10 @@ export function CalendarDayScreen() {
   const generatePlan = async () => {
     setGenerating(true);
     try {
-      await api.calendar.generatePlan(date);
-      loadData();
+      const result = await api.calendar.generatePlan(date);
+      console.log('Generate plan result:', result);
+      await loadData();
+      console.log('Data reloaded after generate');
     } catch (e) {
       console.error('Failed to generate plan:', e);
     } finally {
