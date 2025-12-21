@@ -848,11 +848,17 @@ app.post("/api/calendar/day/:date/generate", apiAuth, (req, res) => {
   const user = res.locals.user as any;
   const date = req.params.date;
   
+  console.log(`[Generate Plan] User ${user.id}, date: ${date}`);
+  
   try {
     const activeInjury = getActiveInjury(user.id) as any;
     const diary = getDailyDiary(user.id, date) as any;
     
+    console.log(`[Generate Plan] Active injury: ${activeInjury?.id || 'none'}, Diary: ${diary ? 'exists' : 'none'}`);
+    
     const plan = generateRuleBasedPlan(activeInjury, diary);
+    
+    console.log(`[Generate Plan] Generated plan with workout: ${plan.workout.length}, recovery: ${plan.recovery.length}, nutrition: ${plan.nutrition.length}`);
     
     // Explicitly use null instead of undefined for foreign key
     const planId = createDailyPlan({
@@ -861,6 +867,8 @@ app.post("/api/calendar/day/:date/generate", apiAuth, (req, res) => {
       date,
       planJson: JSON.stringify(plan)
     });
+    
+    console.log(`[Generate Plan] Created plan ID: ${planId}`);
     
     ['workout', 'recovery', 'nutrition'].forEach(category => {
       plan[category].forEach((item: any) => {
@@ -873,7 +881,9 @@ app.post("/api/calendar/day/:date/generate", apiAuth, (req, res) => {
       });
     });
     
-    res.json({ success: true });
+    console.log(`[Generate Plan] Created checklist items successfully`);
+    
+    res.json({ success: true, planId });
   } catch (err: any) {
     console.error("Generate plan error:", err);
     res.status(500).json({ error: err.message || "Failed to generate plan" });
