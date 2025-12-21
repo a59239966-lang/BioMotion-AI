@@ -123,6 +123,14 @@ function requireAuth(req: express.Request, res: express.Response, next: express.
   next();
 }
 
+function requireOnboarding(req: express.Request, res: express.Response, next: express.NextFunction) {
+  const user = res.locals.user as any;
+  if (!user.onboardingCompleted) {
+    return res.redirect("/onboarding/step1");
+  }
+  next();
+}
+
 // Helper: Get today's date as string
 function getTodayDate(): string {
   return new Date().toISOString().split('T')[0];
@@ -260,14 +268,17 @@ app.post("/", (req, res) => {
   
   if (user) {
     req.session.userId = user.id;
+    if (!user.onboardingCompleted) {
+      return res.redirect("/onboarding/step1");
+    }
     return res.redirect("/calendar");
   }
 
-  // New user - create and go to survey
+  // New user - create and go to onboarding
   try {
     const userId = createUser(email);
     req.session.userId = Number(userId);
-    res.redirect("/survey");
+    res.redirect("/onboarding/step1");
   } catch (err) {
     console.error("Error creating user:", err);
     res.render("index", { user: null, error: "Failed to create account. Please try again." });
@@ -280,8 +291,68 @@ app.get("/logout", (req, res) => {
   });
 });
 
+// Onboarding routes
+app.get("/onboarding/step1", requireAuth, (req, res) => {
+  const user = res.locals.user as any;
+  if (user.onboardingCompleted) {
+    return res.redirect("/calendar");
+  }
+  res.render("onboarding-step1", { error: null });
+});
+
+app.post("/onboarding/step1", requireAuth, (req, res) => {
+  const user = res.locals.user as any;
+  const { age, height, weight } = req.body;
+  
+  if (!age || !height || !weight) {
+    return res.render("onboarding-step1", { error: "Please fill in all fields." });
+  }
+  
+  updateUser(user.id, {
+    age: parseInt(age),
+    height: height,
+    weight: weight
+  });
+  
+  res.redirect("/onboarding/step2");
+});
+
+app.get("/onboarding/step2", requireAuth, (req, res) => {
+  const user = res.locals.user as any;
+  if (user.onboardingCompleted) {
+    return res.redirect("/calendar");
+  }
+  res.render("onboarding-step2", { error: null });
+});
+
+app.post("/onboarding/step2", requireAuth, (req, res) => {
+  const user = res.locals.user as any;
+  const { bodyPart, side, startDate, duration, pain, stage, notes } = req.body;
+  
+  if (!bodyPart || !startDate || !duration || !stage) {
+    return res.render("onboarding-step2", { error: "Please fill in all required fields." });
+  }
+  
+  // Create injury
+  createInjury({
+    userId: user.id,
+    bodyPart,
+    side: side || null,
+    startDate,
+    duration,
+    stage,
+    pain: parseInt(pain) || 5,
+    notes: notes || null
+  });
+  
+  // Mark onboarding as completed
+  updateUser(user.id, { onboardingCompleted: true });
+  
+  res.redirect("/calendar");
+});
+
 // Home page
-app.get("/home", requireAuth, (req, res) => {
+app.get("/home", requireAuth, requireOnboarding, (req, res) => {
   const user = res.locals.user as any;
   const activeInjury = getActiveInjury(user.id) as any;
   const todayDiary = getDailyDiary(user.id, getTodayDate()) as any;
@@ -297,7 +368,7 @@ app.get("/home", requireAuth, (req, res) => {
 });
 
 // Profile page
-app.get("/profile", requireAuth, (req, res) => {
+app.get("/profile", requireAuth, requireOnboarding, (req, res) => {
   const user = res.locals.user as any;
   const activeInjury = getActiveInjury(user.id) as any;
 
@@ -308,7 +379,7 @@ app.get("/profile", requireAuth, (req, res) => {
   });
 });
 
-app.post("/profile", requireAuth, (req, res) => {
+app.post("/profile", requireAuth, requireOnboarding, (req, res) => {
   const user = res.locals.user as any;
   const { name, age, height, weight, sport, goal, injuryStartDate } = req.body;
 
@@ -326,14 +397,14 @@ app.post("/profile", requireAuth, (req, res) => {
 });
 
 // Survey (Add Injury)
-app.get("/survey", requireAuth, (req, res) => {
+app.get("/survey", requireAuth, requireOnboarding, (req, res) => {
   res.render("survey", {
     pageTitle: "Add Injury",
     activePage: null
   });
 });
 
-app.post("/survey", requireAuth, (req, res) => {
+app.post("/survey", requireAuth, requireOnboarding, (req, res) => {
   const user = res.locals.user as any;
   const { bodyPart, side, startDate, duration, pain, stage, notes } = req.body;
 
@@ -361,7 +432,7 @@ app.post("/survey", requireAuth, (req, res) => {
 });
 
 // Calendar overview
-app.get("/calendar", requireAuth, (req, res) => {
+app.get("/calendar", requireAuth, requireOnboarding, (req, res) => {
   const user = res.locals.user as any;
   const now = new Date();
   const year = parseInt(req.query.year as string) || now.getFullYear();
@@ -394,7 +465,7 @@ app.get("/calendar", requireAuth, (req, res) => {
 });
 
 // Calendar day page
-app.get("/calendar/day/:date", requireAuth, (req, res) => {
+app.get("/calendar/day/:date", requireAuth, requireOnboarding, (req, res) => {
   const user = res.locals.user as any;
   const date = req.params.date;
   const activeInjury = getActiveInjury(user.id) as any;
@@ -464,7 +535,7 @@ app.get("/calendar/day/:date", requireAuth, (req, res) => {
 });
 
 // Generate plan
-app.post("/calendar/day/:date/generate", requireAuth, async (req, res) => {
+app.post("/calendar/day/:date/generate", requireAuth, requireOnboarding, async (req, res) => {
   const user = res.locals.user as any;
   const date = req.params.date;
   
@@ -512,7 +583,7 @@ app.post("/calendar/day/:date/generate", requireAuth, async (req, res) => {
 });
 
 // Regenerate plan
-app.post("/calendar/day/:date/regenerate", requireAuth, (req, res) => {
+app.post("/calendar/day/:date/regenerate", requireAuth, requireOnboarding, (req, res) => {
   const user = res.locals.user as any;
   const date = req.params.date;
   
@@ -553,7 +624,7 @@ app.post("/calendar/day/:date/regenerate", requireAuth, (req, res) => {
 });
 
 // Update checklist (legacy)
-app.post("/calendar/day/:date/checklist", requireAuth, (req, res) => {
+app.post("/calendar/day/:date/checklist", requireAuth, requireOnboarding, (req, res) => {
   const date = req.params.date;
   
   Object.keys(req.body).forEach(key => {
@@ -577,7 +648,7 @@ app.post("/calendar/day/:date/checklist", requireAuth, (req, res) => {
 // ==================== TO-DO MATE STYLE ROUTES ====================
 
 // Generate suggestions (preview only, not applied yet)
-app.post("/calendar/suggestions/generate/:date", requireAuth, (req, res) => {
+app.post("/calendar/suggestions/generate/:date", requireAuth, requireOnboarding, (req, res) => {
   const user = res.locals.user as any;
   const date = req.params.date;
   
@@ -621,7 +692,7 @@ app.post("/calendar/suggestions/generate/:date", requireAuth, (req, res) => {
 });
 
 // Apply single task from suggestions
-app.post("/calendar/tasks/apply/:suggestionId/:index", requireAuth, (req, res) => {
+app.post("/calendar/tasks/apply/:suggestionId/:index", requireAuth, requireOnboarding, (req, res) => {
   const user = res.locals.user as any;
   const suggestionId = parseInt(req.params.suggestionId);
   const index = parseInt(req.params.index);
@@ -688,7 +759,7 @@ app.post("/calendar/tasks/apply/:suggestionId/:index", requireAuth, (req, res) =
 });
 
 // Apply all tasks from suggestions
-app.post("/calendar/tasks/apply_all/:suggestionId", requireAuth, (req, res) => {
+app.post("/calendar/tasks/apply_all/:suggestionId", requireAuth, requireOnboarding, (req, res) => {
   const user = res.locals.user as any;
   const suggestionId = parseInt(req.params.suggestionId);
   
@@ -754,7 +825,7 @@ app.post("/calendar/tasks/apply_all/:suggestionId", requireAuth, (req, res) => {
 });
 
 // Add custom task
-app.post("/calendar/tasks/add/:date", requireAuth, (req, res) => {
+app.post("/calendar/tasks/add/:date", requireAuth, requireOnboarding, (req, res) => {
   const user = res.locals.user as any;
   const date = req.params.date;
   const { category, title, details } = req.body;
@@ -788,7 +859,7 @@ app.post("/calendar/tasks/add/:date", requireAuth, (req, res) => {
 });
 
 // Toggle task completion
-app.post("/calendar/tasks/toggle/:taskId", requireAuth, (req, res) => {
+app.post("/calendar/tasks/toggle/:taskId", requireAuth, requireOnboarding, (req, res) => {
   const user = res.locals.user as any;
   const taskId = parseInt(req.params.taskId);
   
@@ -825,7 +896,7 @@ app.post("/calendar/tasks/toggle/:taskId", requireAuth, (req, res) => {
 });
 
 // Save diary
-app.post("/calendar/day/:date/diary", requireAuth, (req, res) => {
+app.post("/calendar/day/:date/diary", requireAuth, requireOnboarding, (req, res) => {
   const user = res.locals.user as any;
   const date = req.params.date;
   const activeInjury = getActiveInjury(user.id) as any;
@@ -846,7 +917,7 @@ app.post("/calendar/day/:date/diary", requireAuth, (req, res) => {
 });
 
 // Generate weekly recap
-app.post("/calendar/day/:date/recap", requireAuth, async (req, res) => {
+app.post("/calendar/day/:date/recap", requireAuth, requireOnboarding, async (req, res) => {
   const user = res.locals.user as any;
   const date = req.params.date;
   const activeInjury = getActiveInjury(user.id) as any;
@@ -891,7 +962,7 @@ app.post("/calendar/day/:date/recap", requireAuth, async (req, res) => {
 });
 
 // Search page
-app.get("/search", requireAuth, (req, res) => {
+app.get("/search", requireAuth, requireOnboarding, (req, res) => {
   const selectedBodyPart = req.query.bodyPart as string;
   const guidance = selectedBodyPart ? guidanceLibrary[selectedBodyPart] : null;
 
@@ -908,7 +979,7 @@ app.get("/search", requireAuth, (req, res) => {
 });
 
 // AI search
-app.post("/search/ai", requireAuth, async (req, res) => {
+app.post("/search/ai", requireAuth, requireOnboarding, async (req, res) => {
   const { query } = req.body;
   
   if (!query) {

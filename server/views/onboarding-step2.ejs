@@ -1,0 +1,225 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+  <meta name="theme-color" content="#0F0F0F">
+  <title>Injury Information - BioMotion.AI</title>
+  <link rel="stylesheet" href="/css/styles.css">
+</head>
+<body>
+  <main class="main-content onboarding">
+    <div class="disclaimer">
+      <svg class="disclaimer-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <circle cx="12" cy="12" r="10"></circle>
+        <line x1="12" y1="8" x2="12" y2="12"></line>
+        <line x1="12" y1="16" x2="12.01" y2="16"></line>
+      </svg>
+      <span class="disclaimer-text">This app provides general training and recovery support only. Not medical advice.</span>
+    </div>
+
+    <div class="onboarding-header">
+      <div class="logo-large">Bio<span>Motion</span>.AI</div>
+      <div class="onboarding-progress">
+        <div class="progress-step completed">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3">
+            <polyline points="20 6 9 17 4 12"></polyline>
+          </svg>
+        </div>
+        <div class="progress-line active"></div>
+        <div class="progress-step active">2</div>
+      </div>
+      <p class="onboarding-subtitle">Step 2 of 2: Injury Information</p>
+    </div>
+
+    <% if (typeof error !== 'undefined' && error) { %>
+    <div class="alert alert-error"><%= error %></div>
+    <% } %>
+
+    <form action="/onboarding/step2" method="POST" class="card onboarding-form">
+      <h2>What are you recovering from?</h2>
+      <p class="form-hint">This helps us create a personalized recovery plan for you.</p>
+
+      <div class="form-group">
+        <label for="bodyPart">Injured Body Part</label>
+        <select id="bodyPart" name="bodyPart" required>
+          <option value="">Select body part</option>
+          <option value="Knee">Knee</option>
+          <option value="Shoulder">Shoulder</option>
+          <option value="Ankle">Ankle</option>
+          <option value="Back">Back</option>
+          <option value="Hamstring">Hamstring</option>
+          <option value="Hip">Hip</option>
+          <option value="Calf">Calf</option>
+          <option value="Elbow">Elbow</option>
+          <option value="Wrist">Wrist</option>
+          <option value="Other">Other</option>
+        </select>
+      </div>
+
+      <div class="form-group">
+        <label for="side">Side (optional)</label>
+        <select id="side" name="side">
+          <option value="">Not applicable</option>
+          <option value="Left">Left</option>
+          <option value="Right">Right</option>
+          <option value="Both">Both</option>
+        </select>
+      </div>
+
+      <div class="form-group">
+        <label for="startDate">When did it start?</label>
+        <input type="date" id="startDate" name="startDate" required>
+      </div>
+
+      <div class="form-group">
+        <label for="duration">How long has it been?</label>
+        <select id="duration" name="duration" required>
+          <option value="">Select duration</option>
+          <option value="less_than_2_weeks">Less than 2 weeks</option>
+          <option value="1_month">About 1 month</option>
+          <option value="3_months">About 3 months</option>
+          <option value="longer">Longer than 3 months</option>
+        </select>
+      </div>
+
+      <div class="form-group">
+        <label for="pain">Current Pain Level (0-10)</label>
+        <div class="pain-slider">
+          <input type="range" id="pain" name="pain" min="0" max="10" value="5" oninput="updatePainLabel(this.value)">
+          <div class="pain-labels">
+            <span>0 - No pain</span>
+            <span id="painValue">5</span>
+            <span>10 - Severe</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label for="stage">Current Stage</label>
+        <select id="stage" name="stage" required>
+          <option value="">Select stage</option>
+          <option value="acute">Acute (initial injury, high pain)</option>
+          <option value="recovery">Recovery (healing, moderate pain)</option>
+          <option value="return_to_activity">Return to Activity (rebuilding strength)</option>
+        </select>
+      </div>
+
+      <div class="form-group">
+        <label for="notes">Notes (optional)</label>
+        <textarea id="notes" name="notes" rows="3" placeholder="Describe how it happened, symptoms, etc."></textarea>
+      </div>
+
+      <button type="submit" class="btn btn-primary btn-large">
+        Start My Recovery
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <polyline points="9 18 15 12 9 6"></polyline>
+        </svg>
+      </button>
+    </form>
+  </main>
+
+  <style>
+    .onboarding {
+      padding: 24px 16px;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+    .onboarding-header {
+      text-align: center;
+      margin-bottom: 24px;
+    }
+    .logo-large {
+      font-size: 28px;
+      font-weight: 700;
+      color: #fff;
+      margin-bottom: 20px;
+    }
+    .logo-large span {
+      color: #22C55E;
+    }
+    .onboarding-progress {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+    .progress-step {
+      width: 32px;
+      height: 32px;
+      border-radius: 50%;
+      background: #2A2A2A;
+      color: #666;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 600;
+      font-size: 14px;
+    }
+    .progress-step.active {
+      background: #22C55E;
+      color: #fff;
+    }
+    .progress-step.completed {
+      background: #166534;
+      color: #22C55E;
+    }
+    .progress-line {
+      width: 40px;
+      height: 2px;
+      background: #2A2A2A;
+    }
+    .progress-line.active {
+      background: #22C55E;
+    }
+    .onboarding-subtitle {
+      color: #888;
+      font-size: 14px;
+    }
+    .onboarding-form h2 {
+      margin-bottom: 8px;
+    }
+    .form-hint {
+      color: #888;
+      font-size: 14px;
+      margin-bottom: 24px;
+    }
+    .btn-large {
+      width: 100%;
+      padding: 16px;
+      font-size: 16px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+    }
+    .pain-slider {
+      padding: 8px 0;
+    }
+    .pain-slider input[type="range"] {
+      width: 100%;
+      margin-bottom: 8px;
+    }
+    .pain-labels {
+      display: flex;
+      justify-content: space-between;
+      font-size: 12px;
+      color: #888;
+    }
+    #painValue {
+      font-weight: 600;
+      color: #22C55E;
+    }
+  </style>
+
+  <script>
+    function updatePainLabel(value) {
+      document.getElementById('painValue').textContent = value;
+    }
+    
+    document.getElementById('startDate').valueAsDate = new Date();
+  </script>
+</body>
+</html>

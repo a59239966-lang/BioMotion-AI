@@ -1,0 +1,92 @@
+Implement a mandatory onboarding flow for new users in the BioMotion.AI app.
+
+Goal
+When a new user signs up with an email, the app must collect basic body data and injury information before allowing access to the main app.
+No user should access Calendar, Checklist, or Generate Plan features before completing onboarding.
+
+Safety
+This app provides general training and recovery guidance only.
+It is not medical advice.
+Do not use diagnosis, treatment, or prescription language.
+
+User flow
+
+1 Email login
+- User enters email
+- If email is new, create user record
+- Immediately redirect to onboarding
+- If email already exists and onboarding is completed, redirect to /calendar
+
+2 Mandatory onboarding (one-time, required)
+The onboarding must be completed before using the app.
+
+Collect the following information in a simple step-by-step form:
+
+Step 1 Basic body information
+- Age (number input)
+- Height (cm)
+- Weight (kg)
+
+Step 2 Injury information
+- Injured body part (dropdown)
+- Side (left / right / both / none)
+- Injury start date
+- Injury duration (dropdown: less than 2 weeks, 1 month, 3 months, longer)
+- Current pain level (0–10)
+- Current stage (acute / recovery / return to activity)
+- Optional notes
+
+3 After onboarding completion
+- Save body data to users table
+- Create an injury record
+- Mark this injury as isActive = true
+- Mark onboardingCompleted = true for the user
+- Redirect user to /calendar
+
+Restrictions
+- If onboardingCompleted = false:
+  - Block access to /calendar
+  - Block Generate Plan
+  - Block checklist
+  - Redirect user back to onboarding
+
+Database requirements
+
+Update users table:
+- age
+- height
+- weight
+- onboardingCompleted (boolean)
+
+Injuries table:
+- userId
+- bodyPart
+- side
+- startDate
+- duration
+- painLevel
+- stage
+- notes
+- isActive
+
+Routing logic
+
+POST /login
+- If new user → create user → redirect to /onboarding
+- If existing user and onboardingCompleted = false → redirect to /onboarding
+- Else → redirect to /calendar
+
+Middleware
+- Add middleware that checks onboardingCompleted
+- Apply it to:
+  /calendar
+  /calendar/day/:date
+  /calendar/generate
+  /tasks/*
+  /profile
+
+UI requirements
+- Clean and simple form
+- One section per screen or clearly separated sections
+- Progress indicator (Step 1 of 2)
+- Clear explanation text
