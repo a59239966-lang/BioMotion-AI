@@ -1,0 +1,162 @@
+Add a To Do Mate style checklist system to the existing BioMotion.AI calendar.
+
+Context
+This is a recovery and performance planning app for injured athletes.
+This app provides general guidance only.
+No medical diagnosis, treatment, or supplement dosage claims.
+
+Core problem to fix
+Currently, clicking "Generate Plan" shows workout, recovery, and nutrition recommendations,
+but these recommendations:
+- Are only visually displayed
+- Are NOT added to the checklist
+- Cannot be checked or marked as completed
+
+Goal user experience
+
+On the Calendar Day page for a selected date:
+
+1 User clicks "Generate Plan"
+2 The app generates exactly 3 suggestions:
+   - 1 workout
+   - 1 recovery
+   - 1 nutrition
+3 These appear in a preview section, NOT in the checklist yet
+4 Each preview item has:
+   - category label
+   - title
+   - detailed description
+   - "Apply task" button
+5 When "Apply task" is clicked:
+   - That single task is added to the checklist
+   - It becomes checkable
+   - Completion state is saved
+6 The checklist supports:
+   - Checkbox toggle
+   - Completed state persists
+7 The user can also click a "+" button to add a custom task manually
+8 Checklist tasks persist per date
+9 Calendar month view shows completion status:
+   - No tasks
+   - In progress
+   - Completed
+
+Generate Plan logic
+
+Generate Plan must:
+- Only create preview suggestions
+- NOT automatically add tasks to checklist
+- Be rule based, not AI dependent
+
+Suggestion content rules
+
+Workout suggestion:
+- Describe exactly what exercise to do
+- Mention duration or sets
+- Avoid injury area overload
+- Example: resistance band exercise, walking, cycling
+
+Recovery suggestion:
+- Describe specific recovery method
+- Example: stretching routine, heat or ice, mobility
+- Focus on reducing stiffness and fatigue
+
+Nutrition suggestion:
+- Be the most detailed
+- Describe what foods to eat
+- Include protein source, vegetables, carbs, fats
+- Avoid supplement dosage claims
+
+Example output structure
+
+[
+  {
+    category: "workout",
+    title: "Low impact wrist friendly training",
+    details: "Resistance band wrist flexion and extension, 2 sets of 12 reps, pain free range"
+  },
+  {
+    category: "recovery",
+    title: "Heat and gentle mobility",
+    details: "10 minutes heat followed by light wrist circles and stretching"
+  },
+  {
+    category: "nutrition",
+    title: "Anti inflammatory recovery meal",
+    details: "Chicken or salmon, brown rice, broccoli or spinach, olive oil, water"
+  }
+]
+
+Database changes
+
+Create or update tables:
+
+daily_plan_suggestions
+- id
+- userId
+- injuryId
+- date YYYY-MM-DD
+- provider text (rule)
+- suggestionsJson text
+- createdAt
+
+daily_tasks
+- id
+- userId
+- injuryId
+- date YYYY-MM-DD
+- category text (workout, recovery, nutrition, custom)
+- title text
+- details text
+- isCompleted integer default 0
+- source text (rule or custom)
+- createdAt
+
+Routes
+
+POST /calendar/suggestions/generate/:date
+- Generates preview suggestions only
+- Stores JSON in daily_plan_suggestions
+
+POST /calendar/tasks/apply/:suggestionId/:index
+- Takes one item from suggestionsJson
+- Inserts into daily_tasks
+
+POST /calendar/tasks/apply_all/:suggestionId
+- Inserts all suggestion items into daily_tasks
+
+POST /calendar/tasks/add/:date
+- Adds custom task from "+" button
+
+POST /calendar/tasks/toggle/:taskId
+- Toggles isCompleted
+
+UI requirements
+
+Calendar Day page must show:
+- Date header
+- Generate Plan button
+- Suggestions preview cards with Apply buttons
+- Checklist section with checkboxes
+- "+" button for custom task
+- Diary section below checklist
+
+Checklist behavior
+
+- Only tasks in daily_tasks are checkable
+- Preview suggestions are NOT checkable
+- Clicking checkbox updates completion state
+- Completed tasks visually change style
+
+Defensive handling
+
+- If suggestionsJson fails to parse, show error banner
+- Allow regenerate
+- Add console logs for generate, apply, and toggle routes
+
+Final requirement
+
+Explain clearly in comments:
+- Difference between preview suggestions and checklist tasks
+- Why Apply button is required
+- Why Generate Plan does not auto add tasks

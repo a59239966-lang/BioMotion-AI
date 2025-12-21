@@ -21,10 +21,18 @@ export function translate(key: string, locale: string = 'en'): string {
           return key;
         }
       }
+      // Handle arrays and strings
+      if (Array.isArray(fallbackResult)) {
+        return JSON.stringify(fallbackResult);
+      }
       return typeof fallbackResult === 'string' ? fallbackResult : key;
     }
   }
   
+  // Handle arrays and strings
+  if (Array.isArray(result)) {
+    return JSON.stringify(result);
+  }
   return typeof result === 'string' ? result : key;
 }
 
