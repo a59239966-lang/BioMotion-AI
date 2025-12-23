@@ -4,6 +4,7 @@ import cookieParser from "cookie-parser";
 import path from "path";
 import fs from "fs";
 import OpenAI from "openai";
+import bcrypt from "bcryptjs";
 import { createProxyMiddleware } from "http-proxy-middleware";
 import {
   initDatabase,
@@ -300,40 +301,136 @@ function generateRuleBasedPlan(injury: any, diary: any) {
 
 // Routes
 
-// Login page
+// Auth page - show Login/Sign Up buttons
 app.get("/", (req, res) => {
   if (req.session.userId) {
-    return res.redirect("/home");
-  }
-  res.render("index", { user: null, error: null });
-});
-
-app.post("/", (req, res) => {
-  const { email } = req.body;
-  
-  if (!email || !email.includes('@')) {
-    return res.render("index", { user: null, error: "Please enter a valid email address." });
-  }
-
-  let user = getUserByEmail(email) as any;
-  
-  if (user) {
-    req.session.userId = user.id;
-    if (!user.onboardingCompleted) {
+    const user = getUser(req.session.userId) as any;
+    if (user && user.onboardingCompleted) {
+      return res.redirect("/calendar");
+    } else if (user) {
       return res.redirect("/onboarding/step1");
     }
+  }
+  res.render("auth");
+});
+
+// Login page
+app.get("/login", (req, res) => {
+  if (req.session.userId) {
     return res.redirect("/calendar");
   }
+  res.render("login", { error: null });
+});
 
-  // New user - create and go to onboarding
+app.post("/login", (req, res) => {
+  const { email, password } = req.body;
+  const t = res.locals.t;
+  
+  if (!email || !email.includes('@')) {
+    return res.render("login", { error: t('auth.invalidEmail') });
+  }
+  
+  if (!password) {
+    return res.render("login", { error: t('auth.passwordRequired') });
+  }
+
+  const user = getUserByEmail(email) as any;
+  
+  if (!user) {
+    return res.render("login", { error: t('auth.invalidCredentials') });
+  }
+  
+  // Check password
+  if (!user.password || !bcrypt.compareSync(password, user.password)) {
+    return res.render("login", { error: t('auth.invalidCredentials') });
+  }
+  
+  req.session.userId = user.id;
+  
+  if (!user.onboardingCompleted) {
+    return res.redirect("/onboarding/step1");
+  }
+  
+  res.redirect("/calendar");
+});
+
+// Sign Up page
+app.get("/signup", (req, res) => {
+  if (req.session.userId) {
+    return res.redirect("/calendar");
+  }
+  res.render("signup", { error: null });
+});
+
+app.post("/signup", (req, res) => {
+  const { email, password, confirmPassword } = req.body;
+  const t = res.locals.t;
+  
+  // Validation
+  if (!email || !email.includes('@')) {
+    return res.render("signup", { error: t('auth.invalidEmail') });
+  }
+  
+  if (!password || password.length < 8) {
+    return res.render("signup", { error: t('auth.passwordMinLength') });
+  }
+  
+  if (password !== confirmPassword) {
+    return res.render("signup", { error: t('auth.passwordsDoNotMatch') });
+  }
+  
+  // Check if email already exists
+  const existingUser = getUserByEmail(email) as any;
+  if (existingUser) {
+    return res.render("signup", { error: t('auth.emailInUse') });
+  }
+  
+  // Hash password and create user
+  const hashedPassword = bcrypt.hashSync(password, 10);
+  
   try {
-    const userId = createUser(email);
+    const userId = createUser(email, hashedPassword);
     req.session.userId = Number(userId);
-    res.redirect("/onboarding/step1");
+    res.redirect("/signup/profile");
   } catch (err) {
     console.error("Error creating user:", err);
-    res.render("index", { user: null, error: "Failed to create account. Please try again." });
+    res.render("signup", { error: "Failed to create account. Please try again." });
   }
+});
+
+// Profile collection during signup
+app.get("/signup/profile", requireAuth, (req, res) => {
+  res.render("signup-profile", { error: null });
+});
+
+app.post("/signup/profile", requireAuth, (req, res) => {
+  const user = res.locals.user as any;
+  const { bodyPart, otherBodyPart, sport, otherSport } = req.body;
+  const t = res.locals.t;
+  
+  // Determine final values
+  let finalBodyPart = bodyPart;
+  if (bodyPart === 'Other' && otherBodyPart) {
+    finalBodyPart = `Other: ${otherBodyPart}`;
+  }
+  
+  let finalSport = sport;
+  if (sport === 'Other' && otherSport) {
+    finalSport = `Other: ${otherSport}`;
+  }
+  
+  if (!finalBodyPart || !finalSport) {
+    return res.render("signup-profile", { error: "Please select both body part and sport." });
+  }
+  
+  // Update user profile
+  updateUser(user.id, {
+    bodyPart: finalBodyPart,
+    sport: finalSport
+  });
+  
+  // Redirect to onboarding step 1 for detailed info
+  res.redirect("/onboarding/step1");
 });
 
 app.get("/logout", (req, res) => {

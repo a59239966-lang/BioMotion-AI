@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="<%= lang %>">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+  <meta name="theme-color" content="#0F0F0F">
+  <title>Login - BioMotion.AI</title>
+  <link rel="stylesheet" href="/css/styles.css">
+</head>
+<body>
+  <main class="main-content auth-page">
+    <div class="disclaimer">
+      <svg class="disclaimer-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <circle cx="12" cy="12" r="10"></circle>
+        <line x1="12" y1="8" x2="12" y2="12"></line>
+        <line x1="12" y1="16" x2="12.01" y2="16"></line>
+      </svg>
+      <span class="disclaimer-text"><%= t('common.disclaimer') %></span>
+    </div>
+
+    <div class="auth-form-container">
+      <div class="language-toggle">
+        <button type="button" class="lang-btn <%= lang === 'en' ? 'active' : '' %>" onclick="setLanguage('en')">EN</button>
+        <button type="button" class="lang-btn <%= lang === 'ko' ? 'active' : '' %>" onclick="setLanguage('ko')">KR</button>
+      </div>
+
+      <a href="/" class="back-link">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <polyline points="15 18 9 12 15 6"></polyline>
+        </svg>
+      </a>
+
+      <div class="auth-header">
+        <div class="logo-medium">Bio<span>Motion</span>.AI</div>
+        <h1><%= t('auth.login') %></h1>
+      </div>
+
+      <% if (typeof error !== 'undefined' && error) { %>
+      <div class="alert alert-error"><%= error %></div>
+      <% } %>
+
+      <form action="/login" method="POST" class="auth-form">
+        <div class="form-group">
+          <label for="email"><%= t('auth.email') %></label>
+          <input type="email" id="email" name="email" placeholder="<%= t('auth.emailPlaceholder') %>" required autocomplete="email">
+        </div>
+
+        <div class="form-group">
+          <label for="password"><%= t('auth.password') %></label>
+          <input type="password" id="password" name="password" placeholder="<%= t('auth.passwordPlaceholder') %>" required autocomplete="current-password">
+        </div>
+
+        <button type="submit" class="btn btn-primary btn-large">
+          <%= t('auth.loginButton') %>
+        </button>
+      </form>
+
+      <p class="auth-switch">
+        <%= t('auth.noAccount') %>
+        <a href="/signup"><%= t('auth.signUp') %></a>
+      </p>
+    </div>
+  </main>
+
+  <style>
+    .auth-page {
+      padding: 24px 16px;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+    .auth-form-container {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      max-width: 400px;
+      margin: 0 auto;
+      width: 100%;
+      position: relative;
+    }
+    .language-toggle {
+      position: absolute;
+      top: 0;
+      right: 0;
+      display: flex;
+      gap: 4px;
+      background: #1A1A1A;
+      border-radius: 8px;
+      padding: 4px;
+    }
+    .lang-btn {
+      background: transparent;
+      border: none;
+      color: #888;
+      font-size: 12px;
+      font-weight: 600;
+      padding: 6px 12px;
+      border-radius: 6px;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+    .lang-btn:hover {
+      color: #fff;
+    }
+    .lang-btn.active {
+      background: #22C55E;
+      color: #fff;
+    }
+    .back-link {
+      color: #888;
+      display: inline-flex;
+      align-items: center;
+      margin-bottom: 24px;
+    }
+    .back-link:hover {
+      color: #fff;
+    }
+    .auth-header {
+      text-align: center;
+      margin-bottom: 32px;
+    }
+    .logo-medium {
+      font-size: 24px;
+      font-weight: 700;
+      color: #fff;
+      margin-bottom: 16px;
+    }
+    .logo-medium span {
+      color: #22C55E;
+    }
+    .auth-header h1 {
+      font-size: 28px;
+      color: #fff;
+    }
+    .auth-form {
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+    .btn-large {
+      width: 100%;
+      padding: 16px;
+      font-size: 16px;
+      margin-top: 8px;
+    }
+    .auth-switch {
+      text-align: center;
+      margin-top: 24px;
+      color: #888;
+    }
+    .auth-switch a {
+      color: #22C55E;
+      text-decoration: none;
+      font-weight: 600;
+    }
+    .auth-switch a:hover {
+      text-decoration: underline;
+    }
+  </style>
+
+  <script>
+    function setLanguage(lang) {
+      fetch('/settings/language', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ language: lang })
+      }).then(() => {
+        window.location.reload();
+      });
+    }
+  </script>
+</body>
+</html>

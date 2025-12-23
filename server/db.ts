@@ -23,7 +23,7 @@ export function initDatabase() {
   `);
 
   // Add columns if they don't exist (for existing databases)
-  const userColumns = ['age', 'injuryStartDate', 'onboardingCompleted', 'language'];
+  const userColumns = ['age', 'injuryStartDate', 'onboardingCompleted', 'language', 'password', 'bodyPart'];
   try {
     const tableInfo = db.prepare("PRAGMA table_info(users)").all() as any[];
     for (const col of userColumns) {
@@ -37,6 +37,10 @@ export function initDatabase() {
           db.exec("ALTER TABLE users ADD COLUMN onboardingCompleted INTEGER DEFAULT 0");
         } else if (col === 'language') {
           db.exec("ALTER TABLE users ADD COLUMN language TEXT DEFAULT 'en'");
+        } else if (col === 'password') {
+          db.exec("ALTER TABLE users ADD COLUMN password TEXT");
+        } else if (col === 'bodyPart') {
+          db.exec("ALTER TABLE users ADD COLUMN bodyPart TEXT");
         }
       }
     }
@@ -160,10 +164,16 @@ export function getUserByEmail(email: string) {
   return db.prepare("SELECT * FROM users WHERE email = ?").get(email);
 }
 
-export function createUser(email: string) {
-  const stmt = db.prepare("INSERT INTO users (email) VALUES (?)");
-  const result = stmt.run(email);
-  return result.lastInsertRowid;
+export function createUser(email: string, password?: string) {
+  if (password) {
+    const stmt = db.prepare("INSERT INTO users (email, password) VALUES (?, ?)");
+    const result = stmt.run(email, password);
+    return result.lastInsertRowid;
+  } else {
+    const stmt = db.prepare("INSERT INTO users (email) VALUES (?)");
+    const result = stmt.run(email);
+    return result.lastInsertRowid;
+  }
 }
 
 export function updateUser(id: number, data: {
@@ -176,6 +186,7 @@ export function updateUser(id: number, data: {
   injuryStartDate?: string;
   onboardingCompleted?: boolean;
   language?: string;
+  bodyPart?: string;
 }) {
   const fields: string[] = [];
   const values: any[] = [];
@@ -189,6 +200,7 @@ export function updateUser(id: number, data: {
   if (data.injuryStartDate !== undefined) { fields.push("injuryStartDate = ?"); values.push(data.injuryStartDate); }
   if (data.onboardingCompleted !== undefined) { fields.push("onboardingCompleted = ?"); values.push(data.onboardingCompleted ? 1 : 0); }
   if (data.language !== undefined) { fields.push("language = ?"); values.push(data.language); }
+  if (data.bodyPart !== undefined) { fields.push("bodyPart = ?"); values.push(data.bodyPart); }
   
   if (fields.length === 0) return;
   

@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="<%= lang %>">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+  <meta name="theme-color" content="#0F0F0F">
+  <title>BioMotion.AI</title>
+  <link rel="stylesheet" href="/css/styles.css">
+</head>
+<body>
+  <main class="main-content auth-page">
+    <div class="disclaimer">
+      <svg class="disclaimer-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <circle cx="12" cy="12" r="10"></circle>
+        <line x1="12" y1="8" x2="12" y2="12"></line>
+        <line x1="12" y1="16" x2="12.01" y2="16"></line>
+      </svg>
+      <span class="disclaimer-text"><%= t('common.disclaimer') %></span>
+    </div>
+
+    <div class="auth-container">
+      <div class="language-toggle">
+        <button type="button" class="lang-btn <%= lang === 'en' ? 'active' : '' %>" onclick="setLanguage('en')">EN</button>
+        <button type="button" class="lang-btn <%= lang === 'ko' ? 'active' : '' %>" onclick="setLanguage('ko')">KR</button>
+      </div>
+
+      <div class="auth-logo">
+        <div class="logo-large">Bio<span>Motion</span>.AI</div>
+        <p class="auth-tagline"><%= t('auth.getStarted') %></p>
+      </div>
+
+      <div class="auth-buttons">
+        <a href="/login" class="btn btn-primary btn-large">
+          <%= t('auth.login') %>
+        </a>
+        <a href="/signup" class="btn btn-secondary btn-large">
+          <%= t('auth.signUp') %>
+        </a>
+      </div>
+    </div>
+  </main>
+
+  <style>
+    .auth-page {
+      padding: 24px 16px;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+    .auth-container {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      text-align: center;
+      position: relative;
+    }
+    .language-toggle {
+      position: absolute;
+      top: 0;
+      right: 0;
+      display: flex;
+      gap: 4px;
+      background: #1A1A1A;
+      border-radius: 8px;
+      padding: 4px;
+    }
+    .lang-btn {
+      background: transparent;
+      border: none;
+      color: #888;
+      font-size: 12px;
+      font-weight: 600;
+      padding: 6px 12px;
+      border-radius: 6px;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+    .lang-btn:hover {
+      color: #fff;
+    }
+    .lang-btn.active {
+      background: #22C55E;
+      color: #fff;
+    }
+    .auth-logo {
+      margin-bottom: 48px;
+    }
+    .logo-large {
+      font-size: 36px;
+      font-weight: 700;
+      color: #fff;
+      margin-bottom: 12px;
+    }
+    .logo-large span {
+      color: #22C55E;
+    }
+    .auth-tagline {
+      color: #888;
+      font-size: 16px;
+    }
+    .auth-buttons {
+      width: 100%;
+      max-width: 300px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .btn-large {
+      width: 100%;
+      padding: 16px;
+      font-size: 16px;
+      text-align: center;
+      text-decoration: none;
+    }
+    .btn-secondary {
+      background: transparent;
+      border: 2px solid #22C55E;
+      color: #22C55E;
+    }
+    .btn-secondary:hover {
+      background: rgba(34, 197, 94, 0.1);
+    }
+  </style>
+
+  <script>
+    function setLanguage(lang) {
+      fetch('/settings/language', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ language: lang })
+      }).then(() => {
+        window.location.reload();
+      });
+    }
+  </script>
+</body>
+</html>

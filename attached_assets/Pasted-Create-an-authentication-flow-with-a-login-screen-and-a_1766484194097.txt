@@ -1,0 +1,96 @@
+Create an authentication flow with a login screen and a sign up process following these rules.
+
+1. Initial Screen
+Display two primary buttons
+Login
+Sign Up
+
+2. Login Flow
+When the user selects Login
+Show input fields for
+Email
+Password
+Authenticate the user using stored credentials
+If authentication is successful
+Redirect the user to the main application
+If authentication fails
+Display a clear error message
+
+3. Sign Up Flow
+When the user selects Sign Up
+Show input fields for
+Email
+Password
+Confirm Password
+
+Validate that
+The email is in a valid format
+The password meets minimum security requirements
+The password and confirm password match
+
+4. User Information Collection During Sign Up
+After basic account creation
+Prompt the user to provide additional profile information
+
+4.1 Body Part Selection
+Provide a dropdown menu with the following options
+Knee
+Shoulder
+Ankle
+Lower back
+Hamstring
+Glutes
+Calf
+Elbow
+Wrist
+Other
+
+If the user selects Other
+Display a text input field
+Placeholder text should be
+For example Achilles tendon fingers foot sole
+
+The user must enter text before proceeding
+Store the value as
+Other: user entered text
+
+If the user selects a different body part
+Hide the text input field and clear its value
+
+4.2 Sport Selection
+Provide a dropdown menu with the following options
+Soccer
+Basketball
+Baseball
+Tennis
+Track and field
+Volleyball
+Swimming
+Gym training
+Other
+
+If the user selects Other
+Display a text input field
+Placeholder text should be
+For example CrossFit climbing fencing
+
+The user must enter text before proceeding
+Store the value as
+Other: user entered text
+
+If the user selects a different sport
+Hide the text input field and clear its value
+
+5. Data Storage
+When sign up is completed
+Store the following user information securely
+Email
+Encrypted password
+Selected body part or custom Other value
+Selected sport or custom Other value
+Account creation timestamp
+
+6. Completion
+After successful sign up
+Automatically log the user in
+Redirect them to the main application dashboard
